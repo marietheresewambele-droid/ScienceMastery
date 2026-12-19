@@ -34,6 +34,17 @@ The authoring source is the BrainSoma standard workbook, one file per subject (e
 
 Upload a workbook at **/admin/questions/upload**. The importer validates every row first and saves nothing while there are errors. Warnings (missing key terms, unnumbered subtopics, …) don't block the import. Re-uploading updates existing questions by ID and keeps their published/unpublished state.
 
+## Google sign-in
+
+The "Continue with Google" button on `/login` and `/signup` uses Supabase Auth, so no Google keys live in this repo. To switch it on:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure the OAuth consent screen (app name **BrainSoma**), then create an **OAuth client ID** of type *Web application*.
+2. Under **Authorised redirect URIs**, add `https://<your-project-ref>.supabase.co/auth/v1/callback` (shown in Supabase under Authentication → Sign In / Providers → Google).
+3. In Supabase, open Authentication → Sign In / Providers → **Google**, turn it on, and paste the Client ID and Client Secret.
+4. In Supabase, open Authentication → URL Configuration. Set **Site URL** to your live site, and add `https://<your-site>/auth/callback` and `http://localhost:3000/auth/callback` to **Redirect URLs**.
+
+After Google sign-in, students land on `/auth/callback`, which finishes the session and returns them to the page they started from.
+
 ## Local development
 
 Create `.env.local` with:

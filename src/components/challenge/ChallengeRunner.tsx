@@ -113,7 +113,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
       <header className="border-b-2 border-ink bg-cream/95">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
           <Link href="/challenge-me" className="font-display font-bold">
-            Sci<span className="text-orange">Mastery</span>
+            Brain<span className="text-orange">Soma</span>
           </Link>
           <Link href={challenge.topicRoute} className="text-sm font-bold text-orange-dark">Back to {challenge.topic}</Link>
         </div>

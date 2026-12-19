@@ -64,7 +64,7 @@ export default function SubjectPage({ subject }: { subject: Subject }) {
   return <main className="min-h-screen bg-cream text-ink">
     <header className="border-b-2 border-ink bg-cream/95">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
-        <Link href={homeHref} className="font-display font-bold">Sci<span className="text-orange">Mastery</span></Link>
+        <Link href={homeHref} className="font-display font-bold">Brain<span className="text-orange">Soma</span></Link>
         <nav className="flex flex-wrap items-center gap-5 text-sm font-bold text-ink-soft">
           <Link href="/courses" className="hover:text-orange-dark">Courses</Link>
           <Link href="/practice" className="hover:text-orange-dark">Revision centre</Link>
