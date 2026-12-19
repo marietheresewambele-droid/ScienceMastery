@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import Script from "next/script";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorClass } from "@/components/auth/AuthLayout";
 import { safeNextPath } from "@/lib/safe-next";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -14,7 +16,94 @@ const GoogleIcon = () => (
   </svg>
 );
 
+// With a Google client ID set, we use Google's own "Sign in with Google" button. Google then names
+// this site's domain (e.g. brainsoma.com) on its sign-in screen instead of the Supabase project URL.
+// Without one, we fall back to Supabase's redirect flow.
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
+
+type GoogleCredentialResponse = { credential: string };
+type GoogleAccountsId = {
+  initialize(options: { client_id: string; callback: (response: GoogleCredentialResponse) => void; nonce: string; use_fedcm_for_prompt?: boolean }): void;
+  renderButton(parent: HTMLElement, options: Record<string, string | number>): void;
+};
+declare global {
+  interface Window { google?: { accounts: { id: GoogleAccountsId } } }
+}
+
+async function makeNonce() {
+  const raw = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { raw, hashed };
+}
+
+function Divider() {
+  return <div className="my-6 flex items-center gap-4 text-xs font-black uppercase tracking-[.18em] text-ink-soft"><span className="h-0.5 flex-1 bg-ink/15" />or<span className="h-0.5 flex-1 bg-ink/15" /></div>;
+}
+
+function GoogleIdentityButton({ label }: { label: string }) {
+  const router = useRouter();
+  const container = useRef<HTMLDivElement>(null);
+  const [scriptReady, setScriptReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // Bumped after a failed sign-in so the button gets a fresh nonce.
+  const [attempt, setAttempt] = useState(0);
+
+  const render = useCallback(async () => {
+    const google = window.google;
+    const parent = container.current;
+    if (!google || !parent || !GOOGLE_CLIENT_ID) return;
+    const nonce = await makeNonce();
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      nonce: nonce.hashed,
+      use_fedcm_for_prompt: true,
+      callback: async ({ credential }) => {
+        setBusy(true);
+        setError("");
+        const { error: idTokenError } = await getSupabaseBrowserClient().auth.signInWithIdToken({ provider: "google", token: credential, nonce: nonce.raw });
+        if (idTokenError) {
+          setError(idTokenError.message);
+          setBusy(false);
+          setAttempt((count) => count + 1);
+          return;
+        }
+        router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+        router.refresh();
+      },
+    });
+    parent.replaceChildren();
+    google.accounts.id.renderButton(parent, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      shape: "pill",
+      text: label.toLowerCase().startsWith("sign up") ? "signup_with" : "continue_with",
+      width: Math.min(400, Math.max(200, Math.floor(parent.clientWidth))),
+    });
+  }, [label, router]);
+
+  useEffect(() => {
+    // The script may already be loaded from a previous page, in which case onLoad won't fire again.
+    if (scriptReady || window.google) void render();
+  }, [scriptReady, render, attempt]);
+
+  return <div>
+    <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={() => setScriptReady(true)} />
+    <div ref={container} className={`flex min-h-11 w-full justify-center ${busy ? "pointer-events-none opacity-60" : ""}`} aria-busy={busy} />
+    {busy && <p className="mt-3 text-center text-sm font-bold text-ink-soft">Signing you in…</p>}
+    {error && <p className={`${errorClass} mt-3`} role="alert">{error}</p>}
+    <Divider />
+  </div>;
+}
+
 export function GoogleSignInButton({ label = "Continue with Google" }: { label?: string }) {
+  if (GOOGLE_CLIENT_ID) return <GoogleIdentityButton label={label} />;
+  return <GoogleRedirectButton label={label} />;
+}
+
+function GoogleRedirectButton({ label }: { label: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,6 +127,6 @@ export function GoogleSignInButton({ label = "Continue with Google" }: { label?:
       <GoogleIcon />{busy ? "Redirecting to Google…" : label}
     </button>
     {error && <p className={`${errorClass} mt-3`} role="alert">{error}</p>}
-    <div className="my-6 flex items-center gap-4 text-xs font-black uppercase tracking-[.18em] text-ink-soft"><span className="h-0.5 flex-1 bg-ink/15" />or<span className="h-0.5 flex-1 bg-ink/15" /></div>
+    <Divider />
   </div>;
 }

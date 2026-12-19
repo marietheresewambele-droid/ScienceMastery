@@ -41,7 +41,7 @@ export default function TopicHeader({ metadata }: TopicHeaderProps) {
             <FlaskIcon />
           </span>
           <span className="font-display text-xl font-bold tracking-tight">
-            Science<span className="text-orange">Mastery</span>
+            Brain<span className="text-orange">Soma</span>
           </span>
         </Link>
 

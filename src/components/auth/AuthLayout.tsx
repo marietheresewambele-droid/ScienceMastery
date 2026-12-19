@@ -14,7 +14,7 @@ export function AuthLayout({ eyebrow, title, description, children }: { eyebrow:
         <section className="hidden border-r-2 border-ink bg-ink p-12 text-cream lg:flex lg:flex-col lg:justify-center">
           <Link href="/" className="mb-14 flex items-center gap-2.5">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-cream/30 bg-orange text-white"><FlaskIcon /></span>
-            <span className="font-display text-2xl font-bold tracking-tight">Sci<span className="text-yellow">Mastery</span></span>
+            <span className="font-display text-2xl font-bold tracking-tight">Brain<span className="text-yellow">Soma</span></span>
           </Link>
           <p className="text-xs font-black uppercase tracking-[.2em] text-yellow">Science that sticks</p>
           <h2 className="mt-4 max-w-sm font-display text-4xl font-bold leading-tight tracking-tight">Master every GCSE science topic.</h2>
@@ -28,7 +28,7 @@ export function AuthLayout({ eyebrow, title, description, children }: { eyebrow:
         <section className="p-7 sm:p-12 lg:p-14">
           <Link href="/" className="mb-10 flex items-center gap-2.5 lg:hidden">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-orange text-white"><FlaskIcon /></span>
-            <span className="font-display text-xl font-bold tracking-tight">Sci<span className="text-orange">Mastery</span></span>
+            <span className="font-display text-xl font-bold tracking-tight">Brain<span className="text-orange">Soma</span></span>
           </Link>
           <p className="text-xs font-black uppercase tracking-[.18em] text-orange-dark">{eyebrow}</p>
           <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>

@@ -129,7 +129,7 @@ export default function Dashboard() {
       <header className="border-b-2 border-ink bg-cream/95">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5">
           <Link href={homeHref} className="font-display font-bold">
-            Sci<span className="text-orange">Mastery</span>
+            Brain<span className="text-orange">Soma</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-5 text-sm font-bold text-ink-soft">
             <Link href="/courses" className="hover:text-orange-dark">Courses</Link>
