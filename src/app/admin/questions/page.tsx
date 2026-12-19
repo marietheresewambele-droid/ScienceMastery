@@ -190,6 +190,9 @@ function ManageQuestionsView() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<BankQuestion | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [taxonomy, setTaxonomy] = useState<TaxonomyTopic[]>([]);
   const [coverage, setCoverage] = useState<CoverageRow[] | null>(null);
   const [coverageError, setCoverageError] = useState("");
@@ -403,6 +406,38 @@ function ManageQuestionsView() {
       setActionError(caught instanceof Error ? caught.message : "The question status could not be changed.");
     }
   }
+
+  async function deleteQuestion(row: BankQuestion) {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const response = await authorizedFetch(`/api/admin/questions/${encodeURIComponent(row.id)}`, { method: "DELETE" });
+      const body = await response.json();
+      if (!response.ok) {
+        setDeleteError(body.error || "The flashcard could not be deleted.");
+        return;
+      }
+      // Step the preview to a neighbouring card so deleting from the deck keeps the admin's place.
+      if (row.id === previewId) {
+        const neighbour = previewRows[previewIndex + 1] ?? previewRows[previewIndex - 1];
+        setPreviewFlipped(false);
+        setPreviewId(neighbour?.id ?? null);
+      }
+      setSelected((current) => {
+        if (!current.has(row.id)) return current;
+        const next = new Map(current);
+        next.delete(row.id);
+        return next;
+      });
+      setDeleteTarget(null);
+      refreshAll();
+    } catch (caught) {
+      setDeleteError(caught instanceof Error ? caught.message : "The flashcard could not be deleted.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+  const askDelete = (row: BankQuestion) => { setDeleteError(""); setDeleteTarget(row); };
 
   const toggleSelected = (row: BankQuestion) => {
     setAllMatching(false);
@@ -657,6 +692,7 @@ function ManageQuestionsView() {
                       <button onClick={() => { setPreviewFlipped(false); setPreviewId(row.id); }} className="rounded-md border-2 border-ink bg-card px-2 py-1 text-xs font-bold">Preview</button>
                       <button onClick={() => { setSaveError(""); setEditorMode("edit"); setEditor(formFromRecord(row)); }} className="rounded-md border-2 border-ink bg-card px-2 py-1 text-xs font-bold">Edit</button>
                       <button onClick={() => void toggleActive(row)} className="rounded-md border-2 border-ink bg-card px-2 py-1 text-xs font-bold">{row.active ? "Unpublish" : "Publish"}</button>
+                      <button onClick={() => askDelete(row)} className="rounded-md border-2 border-ink bg-card px-2 py-1 text-xs font-bold text-orange-dark hover:bg-orange-soft">Delete</button>
                     </div></td>
                   </tr>;
                 })}
@@ -731,9 +767,25 @@ function ManageQuestionsView() {
               <span className="mx-1 hidden h-6 border-l-2 border-ink/20 sm:block" />
               <button onClick={() => { setSaveError(""); setEditorMode("edit"); setEditor(formFromRecord(previewRow)); }} className="rounded-xl border-2 border-ink bg-yellow px-4 py-2 text-sm font-bold">Edit this card</button>
               <button onClick={() => void toggleActive(previewRow)} className="rounded-xl border-2 border-ink bg-orange px-4 py-2 text-sm font-bold text-white">{previewRow.active ? "Unpublish (make draft)" : "Publish"}</button>
+              <button onClick={() => askDelete(previewRow)} className="rounded-xl border-2 border-ink bg-card px-4 py-2 text-sm font-bold text-orange-dark hover:bg-orange-soft">Delete card</button>
             </div>
             {actionError && <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm font-semibold text-orange-dark">{actionError}</p>}
             </>}
+          </section>
+        </div>}
+
+        {deleteTarget && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-question-title" aria-describedby="delete-question-body" className="sm-panel w-full max-w-md p-6">
+            <h2 id="delete-question-title" className="font-display text-2xl font-bold">Delete {deleteTarget.id}?</h2>
+            <div id="delete-question-body" className="mt-3 space-y-3 text-sm">
+              <p className="rounded-xl border-2 border-ink/20 bg-cream-soft p-3 font-semibold">{deleteTarget.question}</p>
+              <p className="font-semibold text-ink-soft">This permanently removes the flashcard{deleteTarget.active ? ", which is published and visible to students" : ""}. It can&apos;t be undone. To only hide it from students, unpublish it instead.</p>
+            </div>
+            {deleteError && <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm font-semibold text-orange-dark">{deleteError}</p>}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button onClick={() => void deleteQuestion(deleteTarget)} disabled={deleting} className="sm-btn bg-orange px-5 py-2.5 text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete flashcard"}</button>
+              <button onClick={() => setDeleteTarget(null)} disabled={deleting} className="rounded-xl border-2 border-ink bg-card px-5 py-2.5 font-bold disabled:opacity-40">Cancel</button>
+            </div>
           </section>
         </div>}
 
