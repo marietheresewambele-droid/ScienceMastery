@@ -43,7 +43,17 @@ The "Continue with Google" button on `/login` and `/signup` uses Supabase Auth, 
 3. In Supabase, open Authentication → Sign In / Providers → **Google**, turn it on, and paste the Client ID and Client Secret.
 4. In Supabase, open Authentication → URL Configuration. Set **Site URL** to your live site, and add `https://<your-site>/auth/callback` and `http://localhost:3000/auth/callback` to **Redirect URLs**.
 
-After Google sign-in, students land on `/auth/callback`, which finishes the session and returns them to the page they started from.
+### Showing your own domain on Google's sign-in screen
+
+Without extra setup, Google's sign-in screen says "Sign in to <project-ref>.supabase.co". To make it name the site (e.g. brainsoma.com), set a Google client ID. The site then uses Google's own "Sign in with Google" button and passes the result to Supabase (`signInWithIdToken`):
+
+1. In the same Google OAuth client, add every site address to **Authorised JavaScript origins**, e.g. `https://brainsoma.com`, `https://www.brainsoma.com`, `http://localhost` and `http://localhost:3000`.
+2. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com` in `.env.local` and in Vercel's Environment Variables, then redeploy.
+3. In Supabase's Google provider settings, make sure this client ID is the Client ID (or is listed under **Authorized Client IDs**).
+
+Google shows the domain the site runs on, so the site must be served from brainsoma.com for that name to appear. To show the name "BrainSoma" as well, complete brand verification on the Google OAuth consent screen.
+
+If `NEXT_PUBLIC_GOOGLE_CLIENT_ID` isn't set, the button falls back to Supabase's redirect flow: students land on `/auth/callback`, which finishes the session and returns them to the page they started from.
 
 ## Local development
 
@@ -53,6 +63,8 @@ Create `.env.local` with:
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+# Optional: Google's own sign-in button (see "Google sign-in")
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 ```
 
 Admin access to `/admin` is not configured through an environment variable. Admins are rows in the `public.admin_users` table (see `supabase/migrations/20260930120000_admin_roles.sql`). After applying that migration, find your user id in the Supabase dashboard (Authentication → Users) and add yourself from the SQL editor:
