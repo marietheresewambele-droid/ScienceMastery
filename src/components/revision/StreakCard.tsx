@@ -10,13 +10,13 @@ const Flame = ({ lit }: { lit: boolean }) => (
 );
 
 /** Daily goal progress, the current streak and the last seven days of activity. */
-export default function StreakCard() {
+export default function StreakCard({ className = "" }: { className?: string }) {
   const activity = useActivity();
   const percent = Math.min(100, Math.round((activity.today / activity.goal) * 100));
   const peak = Math.max(activity.goal, ...activity.week.map((day) => day.count));
 
   return (
-    <section className="sm-panel p-5" aria-label="Daily goal and streak">
+    <section className={`sm-panel flex flex-col p-5 ${className}`} aria-label="Daily goal and streak">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Flame lit={activity.streak > 0} />
@@ -45,7 +45,7 @@ export default function StreakCard() {
         </div>
       </div>
 
-      <div className="mt-4 flex items-end gap-2" aria-label="Cards reviewed in the last 7 days">
+      <div className="mt-auto flex items-end gap-2 pt-4" aria-label="Cards reviewed in the last 7 days">
         {activity.week.map((day) => (
           <div key={day.key} className="flex flex-1 flex-col items-center gap-1" title={`${day.count} cards`}>
             <div className="flex h-12 w-full items-end rounded-md border-2 border-ink/20 bg-cream-soft">

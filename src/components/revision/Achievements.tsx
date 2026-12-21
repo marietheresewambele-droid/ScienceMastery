@@ -118,7 +118,7 @@ export default function Achievements({ completed, total, bookmarks, subjects, to
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="hidden items-center -space-x-3 sm:flex group-open:sm:hidden" aria-hidden="true">
+          <div className="hidden items-center -space-x-1 sm:flex group-open:sm:hidden" aria-hidden="true">
             {recent.map((a) => (
               <AchievementBadge key={a.id} id={a.id} shape={shapeOf(a.group)} colour={a.colour} unlocked size={40} />
             ))}
