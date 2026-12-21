@@ -128,3 +128,24 @@ h1, h2, h3, h4,
 .sm-scroll::-webkit-scrollbar { width: 12px; }
 .sm-scroll::-webkit-scrollbar-track { background: var(--color-cream-soft); border-radius: 999px; border: 1px solid var(--color-ink); }
 .sm-scroll::-webkit-scrollbar-thumb { background: var(--color-ink); border-radius: 999px; border: 2px solid var(--color-cream-soft); }
+
+/* Landing page scroll-in animation (see components/landing/Reveal.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .sm-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .sm-reveal.is-shown {
+    opacity: 1;
+    transform: none;
+  }
+  .sm-float {
+    animation: sm-float 5s ease-in-out infinite;
+  }
+}
+
+@keyframes sm-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
