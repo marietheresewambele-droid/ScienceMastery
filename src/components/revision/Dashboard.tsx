@@ -133,8 +133,6 @@ export default function Dashboard() {
           </Link>
           <nav className="flex flex-wrap items-center gap-5 text-sm font-bold text-ink-soft">
             <Link href="/courses" className="hover:text-orange-dark">Courses</Link>
-            <Link href="/#features" className="hover:text-orange-dark">Features</Link>
-            <Link href="/#how" className="hover:text-orange-dark">How it works</Link>
             <Link href="/practice" className="text-orange-dark">Revision centre</Link>
             <AuthButtons showDashboard={false} />
           </nav>
@@ -143,7 +141,7 @@ export default function Dashboard() {
 
       <div className="mx-auto max-w-7xl px-4 py-10">
         <p className="text-sm font-bold uppercase tracking-widest text-orange-dark">My Learning</p>
-        <h1 className="mt-2 font-display text-4xl font-bold">Your science dashboard</h1>
+        <h1 className="mt-2 font-display text-4xl font-bold">Dashboard</h1>
 
         <section className="mt-8" aria-labelledby="my-courses">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -198,19 +196,6 @@ export default function Dashboard() {
         </section>
 
         <div className="mt-8"><StreakCard /></div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[
-            ["Secure mastery", `${view.mastery}%`],
-            ["Attempted", String(view.subjects.reduce((n, s) => n + s.completed, 0))],
-            ["Bookmarked", String(data.bookmarks)],
-          ].map(([l, v]) => (
-            <article key={l} className="sm-panel-sm p-6">
-              <p className="text-sm font-bold text-ink-soft">{l}</p>
-              <p className="mt-2 font-display text-3xl font-bold">{v}</p>
-            </article>
-          ))}
-        </div>
 
         <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <article className="sm-panel p-6">
@@ -285,7 +270,6 @@ export default function Dashboard() {
             subjects={view.subjects}
             topics={view.topics}
             courses={courses.length}
-            mastery={view.mastery}
             streak={activity.streak}
             bestStreak={activity.best}
             goalDays={activity.goalDays}
