@@ -151,28 +151,6 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
 
-  // Mastery
-  "secure-25": (
-    <>
-      <path d="M12 21v-9" />
-      <path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6ZM12 11c0-3 2-5 6-5 0 3-2 5-6 5Z" />
-      <path d="M7 21h10" />
-    </>
-  ),
-  "secure-50": (
-    <>
-      <path d="M12 22v-7" />
-      <path d="M12 2 6 11h3l-4 5h14l-4-5h3Z" />
-    </>
-  ),
-  "secure-75": (
-    <>
-      <path d="M12 4a3.5 3.5 0 0 0-6.5 1.5A3.5 3.5 0 0 0 4 11a3.5 3.5 0 0 0 2 6 3.5 3.5 0 0 0 6 2Z" />
-      <path d="M12 4a3.5 3.5 0 0 1 6.5 1.5A3.5 3.5 0 0 1 20 11a3.5 3.5 0 0 1-2 6 3.5 3.5 0 0 1-6 2Z" />
-      <path d="M12 4v15M8 9h2M14 13h2" />
-    </>
-  ),
-
   // Bookmarks and courses
   "first-bookmark": <path d="M6 3h12v18l-6-4-6 4Z" />,
   curator: (

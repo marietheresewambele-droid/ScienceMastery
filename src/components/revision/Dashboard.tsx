@@ -270,7 +270,6 @@ export default function Dashboard() {
             subjects={view.subjects}
             topics={view.topics}
             courses={courses.length}
-            mastery={view.mastery}
             streak={activity.streak}
             bestStreak={activity.best}
             goalDays={activity.goalDays}

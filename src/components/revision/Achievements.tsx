@@ -23,8 +23,6 @@ interface AchievementsProps {
   topics: DashboardTopic[];
   /** Number of courses on the dashboard. */
   courses?: number;
-  /** Average secure-mastery percentage across subjects. */
-  mastery?: number;
   /** Consecutive study days, best ever, and days the daily goal was met. */
   streak?: number;
   bestStreak?: number;
@@ -41,18 +39,17 @@ interface Achievement {
   group: GroupId;
 }
 
-type GroupId = "questions" | "topics" | "mastery" | "collection" | "habits";
+type GroupId = "questions" | "topics" | "collection" | "habits";
 
 /** Each group of badges shares a silhouette and colour so families read at a glance. */
 const GROUPS: { id: GroupId; title: string; shape: BadgeShape; colour: BadgeColour }[] = [
   { id: "questions", title: "Questions answered", shape: "medal", colour: "orange" },
   { id: "topics", title: "Topics & subjects", shape: "hexagon", colour: "moss" },
-  { id: "mastery", title: "Mastery", shape: "shield", colour: "teal" },
   { id: "habits", title: "Streaks & goals", shape: "star", colour: "yellow" },
   { id: "collection", title: "Bookmarks & courses", shape: "square", colour: "orange" },
 ];
 
-export default function Achievements({ completed, total, bookmarks, subjects, topics, courses = 0, mastery = 0, streak = 0, bestStreak = 0, goalDays = 0 }: AchievementsProps) {
+export default function Achievements({ completed, total, bookmarks, subjects, topics, courses = 0, streak = 0, bestStreak = 0, goalDays = 0 }: AchievementsProps) {
   const topicsFinished = topics.filter((t) => t.total > 0 && t.percent >= 100).length;
   const topicsStarted = topics.filter((t) => t.completed > 0).length;
   const subjectSpecialist = subjects.some((s) => s.total > 0 && s.completed >= s.total);
@@ -68,7 +65,6 @@ export default function Achievements({ completed, total, bookmarks, subjects, to
   const assign = (group: GroupId, ids: string[]) => ids.forEach((id) => (groupOf[id] = group));
   assign("questions", ["first-steps", "ten", "quarter-century", "fifty", "century-club", "two-fifty", "deep-diver", "five-hundred", "thousand", "completionist"]);
   assign("topics", ["explorer", "globetrotter", "topic-champion", "topic-trio", "topic-collector", "halfway", "subject-specialist", "all-rounder", "biologist", "chemist", "physicist"]);
-  assign("mastery", ["secure-25", "secure-50", "secure-75"]);
   assign("collection", ["first-bookmark", "curator", "archivist", "first-course", "course-collector"]);
   assign("habits", ["streak-3", "streak-7", "streak-14", "streak-30", "goal-1", "goal-7"]);
 
@@ -93,9 +89,6 @@ export default function Achievements({ completed, total, bookmarks, subjects, to
     milestone("biologist", "50", "Budding Biologist", "Complete 50 Biology questions.", subjectDone("biology", 50)),
     milestone("chemist", "50", "Keen Chemist", "Complete 50 Chemistry questions.", subjectDone("chemistry", 50)),
     milestone("physicist", "50", "Future Physicist", "Complete 50 Physics questions.", subjectDone("physics", 50)),
-    milestone("secure-25", "25%", "Getting Secure", "Reach 25% secure mastery.", mastery >= 25),
-    milestone("secure-50", "50%", "Mastery Builder", "Reach 50% secure mastery.", mastery >= 50),
-    milestone("secure-75", "75%", "Mastery Expert", "Reach 75% secure mastery.", mastery >= 75),
     milestone("first-bookmark", "1", "Bookworm", "Bookmark your first question.", bookmarks >= 1),
     milestone("curator", "10", "Curator", "Bookmark 10 questions to revisit.", bookmarks >= 10),
     milestone("archivist", "25", "Archivist", "Bookmark 25 questions to revisit.", bookmarks >= 25),
