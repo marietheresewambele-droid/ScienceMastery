@@ -105,7 +105,7 @@ export default function Home() {
       </nav>
     </section>
 
-    <Feature id="science" eyebrow="Science covered" title="Every science. Every topic." art={SubjectsArt} tint>
+    <Feature id="science" eyebrow="Science covered" title="Biology, Chemistry and Physics." art={SubjectsArt} tint>
       <p>All three AQA GCSE sciences in one place, with exam-style questions and a model answer for every one.</p>
       <p>Pick a subject, choose a topic, and start practising in seconds.</p>
     </Feature>
