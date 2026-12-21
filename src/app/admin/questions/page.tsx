@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import RequireAdmin from "@/components/admin/RequireAdmin";
 import Flashcard from "@/components/flashcard/Flashcard";
+import RichText, { splitRichText } from "@/components/flashcard/RichText";
 import { authorizedFetch } from "@/lib/adminFetch";
+import { imageFiles, pastedImage, prepareImageForUpload } from "@/lib/pastedImage";
 import {
   COMBINATIONS,
   COVERAGE_LABEL,
@@ -304,22 +306,28 @@ function ManageQuestionsView() {
     });
   }
 
-  /** Uploads a pasted/chosen image and inserts it into the text field as ![image](url) at the cursor. */
+  /** Uploads a pasted, dropped or chosen image and inserts it into the text field as ![image](url) at the cursor. */
   async function insertImage(file: File, field: "question" | "modelAnswer", textarea: HTMLTextAreaElement | null) {
     if (!editor) return;
+    const at = textarea?.selectionStart ?? null;
+    const to = textarea?.selectionEnd ?? null;
     setUploading(true);
     setSaveError("");
     try {
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", await prepareImageForUpload(file));
       const response = await authorizedFetch("/api/admin/images", { method: "POST", body });
       const result = await response.json();
       if (!response.ok) { setSaveError(result.error || "The image could not be uploaded."); return; }
       const markdown = `![image](${result.url})`;
-      const text = editor[field];
-      const at = textarea?.selectionStart ?? text.length;
-      const to = textarea?.selectionEnd ?? at;
-      setEditor((current) => current && ({ ...current, [field]: `${text.slice(0, at)}${at > 0 && !text.slice(0, at).endsWith("\n") ? "\n" : ""}${markdown}\n${text.slice(to)}` }));
+      setEditor((current) => {
+        if (!current) return current;
+        const text = current[field];
+        const start = Math.min(at ?? text.length, text.length);
+        const end = Math.min(to ?? start, text.length);
+        const before = text.slice(0, start);
+        return { ...current, [field]: `${before}${start > 0 && !before.endsWith("\n") ? "\n" : ""}${markdown}\n${text.slice(end)}` };
+      });
     } catch (caught) {
       setSaveError(caught instanceof Error ? caught.message : "The image could not be uploaded.");
     } finally {
@@ -328,18 +336,40 @@ function ManageQuestionsView() {
   }
 
   function pasteImage(event: React.ClipboardEvent<HTMLTextAreaElement>, field: "question" | "modelAnswer") {
-    const file = [...event.clipboardData.files].find((item) => item.type.startsWith("image/"));
+    const file = pastedImage(event.clipboardData);
     if (!file) return;
     event.preventDefault();
     void insertImage(file, field, event.currentTarget);
   }
 
+  async function dropImages(event: React.DragEvent<HTMLTextAreaElement>, field: "question" | "modelAnswer") {
+    const files = imageFiles(event.dataTransfer);
+    if (!files.length) return;
+    event.preventDefault();
+    const textarea = event.currentTarget;
+    for (const file of files) await insertImage(file, field, textarea);
+  }
+
+  const imageFieldProps = (field: "question" | "modelAnswer") => ({
+    onPaste: (event: React.ClipboardEvent<HTMLTextAreaElement>) => pasteImage(event, field),
+    onDrop: (event: React.DragEvent<HTMLTextAreaElement>) => void dropImages(event, field),
+    onDragOver: (event: React.DragEvent<HTMLTextAreaElement>) => { if (Array.from(event.dataTransfer.items).some((item) => item.kind === "file")) event.preventDefault(); },
+  });
+
   const imageControls = (field: "question" | "modelAnswer") => (
-    <span className="mt-1 flex flex-wrap items-center gap-3 text-xs font-normal text-ink-soft">
-      Paste an image (Ctrl/Cmd+V) into the box, or
-      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void insertImage(file, field, null); event.target.value = ""; }} className="max-w-[16rem] text-xs" />
-      {uploading && <strong>Uploading…</strong>}
-    </span>
+    <>
+      <span className="mt-1 flex flex-wrap items-center gap-3 text-xs font-normal text-ink-soft">
+        Paste (Ctrl/Cmd+V) or drag an image into the box, or
+        <input type="file" accept="image/*" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void insertImage(file, field, null); event.target.value = ""; }} className="max-w-[16rem] text-xs" />
+        {uploading && <strong>Uploading…</strong>}
+      </span>
+      {editor && splitRichText(editor[field]).some((part) => part.type === "image") && (
+        <span className="mt-2 block rounded-xl border-2 border-dashed border-ink/40 bg-cream-soft p-3 font-normal">
+          <span className="block text-xs font-bold uppercase tracking-wide text-ink-soft">Preview</span>
+          <RichText text={editor[field]} />
+        </span>
+      )}
+    </>
   );
 
   function startNew() {
@@ -829,8 +859,8 @@ function ManageQuestionsView() {
                   </select>
                 </label>
               )}
-              <label className="text-sm font-bold sm:col-span-2">Question<textarea rows={4} value={editor.question} onPaste={(event) => pasteImage(event, "question")} onChange={(event) => setEditor({ ...editor, question: event.target.value })} className={fieldClass} />{imageControls("question")}</label>
-              <label className="text-sm font-bold sm:col-span-2">Model answer (one marking point per line)<textarea rows={5} value={editor.modelAnswer} onPaste={(event) => pasteImage(event, "modelAnswer")} onChange={(event) => setEditor({ ...editor, modelAnswer: event.target.value })} className={fieldClass} />{imageControls("modelAnswer")}</label>
+              <label className="text-sm font-bold sm:col-span-2">Question<textarea rows={4} value={editor.question} {...imageFieldProps("question")} onChange={(event) => setEditor({ ...editor, question: event.target.value })} className={fieldClass} />{imageControls("question")}</label>
+              <label className="text-sm font-bold sm:col-span-2">Model answer (one marking point per line)<textarea rows={5} value={editor.modelAnswer} {...imageFieldProps("modelAnswer")} onChange={(event) => setEditor({ ...editor, modelAnswer: event.target.value })} className={fieldClass} />{imageControls("modelAnswer")}</label>
               <label className="text-sm font-bold sm:col-span-2">Key terms, separated by semicolons (hidden from the model answer in hints)<input value={editor.keyTerms} onChange={(event) => setEditor({ ...editor, keyTerms: event.target.value })} className={fieldClass} /></label>
 
               <fieldset className="rounded-xl border-2 border-ink bg-cream-soft p-4 sm:col-span-2">
