@@ -5,9 +5,9 @@ import { AuthButtons } from "@/components/auth/AuthButtons";
 import { Reveal } from "@/components/landing/Reveal";
 
 const subjects = [
-  { name: "Biology", topics: 7, questions: 595, route: "/biology", colour: "var(--color-moss)", soft: "var(--color-moss-soft)" },
-  { name: "Chemistry", topics: 10, questions: 613, route: "/chemistry", colour: "var(--color-teal)", soft: "var(--color-teal-soft)" },
-  { name: "Physics", topics: 8, questions: 182, route: "/physics", colour: "var(--color-orange)", soft: "var(--color-orange-soft)" },
+  { name: "Biology", route: "/biology", colour: "var(--color-moss)", soft: "var(--color-moss-soft)" },
+  { name: "Chemistry", route: "/chemistry", colour: "var(--color-teal)", soft: "var(--color-teal-soft)" },
+  { name: "Physics", route: "/physics", colour: "var(--color-orange)", soft: "var(--color-orange-soft)" },
 ];
 
 // Matches the review schedule in lib/adaptive-engine.ts (retrievalDays).
@@ -39,7 +39,7 @@ const SubjectsArt = <div className="space-y-4">
       <span className="h-4 w-4 rounded-full border-2 border-ink" style={{ backgroundColor: subject.colour }} />
       <span className="font-display text-xl font-bold">{subject.name}</span>
     </span>
-    <span className="text-right text-sm font-bold text-ink-soft">{subject.topics} topics<br />{subject.questions} questions</span>
+    <span className="text-sm font-bold text-ink-soft">Explore →</span>
   </Link>)}
 </div>;
 
@@ -106,7 +106,7 @@ export default function Home() {
     </section>
 
     <Feature id="science" eyebrow="Science covered" title="Every science. Every topic." art={SubjectsArt} tint>
-      <p>All three AQA GCSE sciences in one place: 25 topics and 1,390 exam-style questions, each with a model answer.</p>
+      <p>All three AQA GCSE sciences in one place, with exam-style questions and a model answer for every one.</p>
       <p>Pick a subject, choose a topic, and start practising in seconds.</p>
     </Feature>
 
