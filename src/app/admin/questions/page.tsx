@@ -779,7 +779,7 @@ function ManageQuestionsView() {
             <h2 id="delete-question-title" className="font-display text-2xl font-bold">Delete {deleteTarget.id}?</h2>
             <div id="delete-question-body" className="mt-3 space-y-3 text-sm">
               <p className="rounded-xl border-2 border-ink/20 bg-cream-soft p-3 font-semibold">{deleteTarget.question}</p>
-              <p className="font-semibold text-ink-soft">This permanently removes the flashcard{deleteTarget.active ? ", which is published and visible to students" : ""}. It can&apos;t be undone. To only hide it from students, unpublish it instead.</p>
+              <p className="font-semibold text-ink-soft">This permanently removes the flashcard{deleteTarget.active ? ", which is published and visible to students" : ""}. Students who studied it keep their activity history, but their progress and bookmarks for this card are removed. It can&apos;t be undone. To only hide it from students, unpublish it instead.</p>
             </div>
             {deleteError && <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm font-semibold text-orange-dark">{deleteError}</p>}
             <div className="mt-5 flex flex-wrap gap-3">

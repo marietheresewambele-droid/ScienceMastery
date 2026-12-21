@@ -37,13 +37,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ q
 
     const { questionId } = await params;
     const { data, error } = await auth.admin.from("question_catalog").delete().eq("id", questionId).select("id");
-    if (error) {
-      // student_attempts keeps answer history and does not cascade, so answered cards can't be removed.
-      if (error.code === "23503") {
-        return NextResponse.json({ error: "Students have already answered this flashcard, so it can't be deleted without losing their history. Unpublish it instead to hide it from students." }, { status: 409 });
-      }
-      throw error;
-    }
+    // Students' per-card progress and bookmarks cascade with the card; their attempt history
+    // is kept with question_id set to null (see migration 20261221120000).
+    if (error) throw error;
     if (!data?.length) return NextResponse.json({ error: "Question not found." }, { status: 404 });
     return NextResponse.json({ deleted: true, id: questionId });
   } catch (error) {
