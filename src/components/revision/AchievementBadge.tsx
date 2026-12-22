@@ -223,6 +223,15 @@ const ICONS: Record<string, ReactNode> = {
   ),
 };
 
+/** One of the badge line icons on its own, e.g. for subject headers. */
+export function LineIcon({ id, className = "h-5 w-5" }: { id: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      {ICONS[id]}
+    </svg>
+  );
+}
+
 const LOCK = (
   <>
     <rect x="5" y="11" width="14" height="10" rx="2" />
