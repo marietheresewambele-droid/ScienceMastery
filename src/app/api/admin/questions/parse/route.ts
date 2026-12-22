@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminApiAuth";
 import { hasBlockingIssues } from "@/lib/brainsomaWorkbook";
-import { readWorkbookUpload } from "@/lib/workbookUpload";
+import { previewImages, readWorkbookUpload, withImageUrls } from "@/lib/workbookUpload";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WorkbookQuestionRow } from "@/lib/brainsomaWorkbook";
 
@@ -45,7 +45,9 @@ export async function POST(request: Request) {
 
     const upload = await readWorkbookUpload(request);
     if ("error" in upload) return upload.error;
-    const { rows, issues, topics } = upload.result;
+    const { issues, topics, images } = upload.result;
+    const rows = withImageUrls(auth.admin, upload.result.rows);
+    const preview = rows.slice(0, 20);
 
     const diff = await diffAgainstCatalog(auth.admin, rows);
     const tagIssues = issues.filter((issue) => /^(Qualification|Tier) must be|no longer a valid tag/.test(issue.message));
@@ -59,7 +61,9 @@ export async function POST(request: Request) {
       issues,
       topics,
       canPublish: rows.length > 0 && !hasBlockingIssues(issues),
-      preview: rows.slice(0, 20),
+      imageCount: images.length,
+      preview,
+      previewImages: previewImages(auth.admin, preview, images),
     });
   } catch (error) {
     console.error("Question workbook parse failed:", error);

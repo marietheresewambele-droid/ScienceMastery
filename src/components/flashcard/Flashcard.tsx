@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { getAdaptiveHints } from "@/lib/adaptive-engine";
-import RichText from "@/components/flashcard/RichText";
+import RichText, { splitRichText } from "@/components/flashcard/RichText";
 import type { MasteryQuestion, ReviewRating } from "@/types/questions";
 
 const ratingStyles: Record<ReviewRating, string> = {
@@ -129,12 +129,15 @@ export default function Flashcard({
   const markingPoints = question.markingPoints.flatMap((point) =>
     point.split(/\r?\n+/).map((section) => section.trim()).filter(Boolean),
   );
+  const isPicture = (text: string) => splitRichText(text).every((part) => part.type === "image");
+  // A diagram needs room beside its question, so these cards are taller with smaller question text.
+  const hasPicture = [question.question, ...markingPoints].some((text) => splitRichText(text).some((part) => part.type === "image"));
 
   return (
     <div style={{ perspective: "1600px" }}>
       <article
         onClick={onFlip}
-        className="relative h-[30rem] max-h-[78vh] cursor-pointer rounded-3xl transition-transform duration-500"
+        className={`relative cursor-pointer rounded-3xl transition-transform duration-500 ${hasPicture ? "h-[44rem] max-h-[85vh]" : "h-[30rem] max-h-[78vh]"}`}
         style={{
           transformStyle: "preserve-3d",
           transform: flipped ? "rotateY(180deg)" : "none",
@@ -179,7 +182,7 @@ export default function Flashcard({
           </div>
 
           <ScrollArea>
-            <h2 className="font-display text-2xl font-bold leading-9 text-ink"><RichText text={question.question} /></h2>
+            <h2 className={`font-display font-bold text-ink ${hasPicture ? "text-lg leading-7" : "text-2xl leading-9"}`}><RichText text={question.question} /></h2>
             {hintVisible && (
               <div
                 onClick={(event) => event.stopPropagation()}
@@ -230,9 +233,11 @@ export default function Flashcard({
             <div className="space-y-3 text-[15px] leading-6 text-ink">
               {markingPoints.map((point, pointIndex) => (
                 <div key={pointIndex} className="flex gap-2">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-moss text-xs font-bold text-white">
-                    ✓
-                  </span>
+                  {!isPicture(point) && (
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-moss text-xs font-bold text-white">
+                      ✓
+                    </span>
+                  )}
                   <RichText text={point} />
                 </div>
               ))}

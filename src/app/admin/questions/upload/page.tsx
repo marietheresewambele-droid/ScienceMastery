@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import RequireAdmin from "@/components/admin/RequireAdmin";
 import { authorizedFetch } from "@/lib/adminFetch";
+import { MAX_WORKBOOK_BYTES, WORKBOOK_TOO_LARGE } from "@/lib/workbookLimits";
+import { splitRichText } from "@/components/flashcard/RichText";
 import { topicRegistry } from "@/data/topics/registry";
 
 interface WorkbookIssue {
@@ -26,6 +28,7 @@ interface PreviewRow {
   questionId: string;
   subtopic: string;
   question: string;
+  modelAnswer: string;
   marks: number;
   assessmentObjective: string;
   tier: string;
@@ -50,7 +53,10 @@ interface ParseResponse {
   issues: WorkbookIssue[];
   topics: TopicSummary[];
   canPublish: boolean;
+  imageCount: number;
   preview: PreviewRow[];
+  /** Public address -> data URL, because pictures are only stored when the import runs. */
+  previewImages: Record<string, string>;
 }
 
 interface PublishResponse {
@@ -59,6 +65,7 @@ interface PublishResponse {
   updated: number;
   activeNew: boolean;
   subtopics: number;
+  images: number;
 }
 
 const topicTitle = (topic: TopicSummary) =>
@@ -66,6 +73,18 @@ const topicTitle = (topic: TopicSummary) =>
 
 const issueLabel = (issue: WorkbookIssue) =>
   [issue.sheet, issue.row ? `row ${issue.row}` : "", issue.questionId ? `(${issue.questionId})` : ""].filter(Boolean).join(" ");
+
+const withoutImages = (text: string) => splitRichText(text).map((part) => (part.type === "image" ? "[image]" : part.value)).join("");
+
+function PreviewText({ text, images }: { text: string; images: Record<string, string> }) {
+  return splitRichText(text).map((part, index) =>
+    part.type === "text" ? <span key={index} className="whitespace-pre-line">{index ? part.value.replace(/^\n/, "") : part.value}</span>
+      : images[part.value] ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={index} src={images[part.value]} alt={part.alt || "Question diagram"} className="my-2 block max-h-40 max-w-full rounded-lg border-2 border-ink bg-white object-contain" />
+      ) : <span key={index}>[image]</span>,
+  );
+}
 
 export default function UploadQuestionsPage() {
   return (
@@ -92,6 +111,10 @@ function UploadForm() {
     setFile(null);
     if (!selected.name.toLowerCase().endsWith(".xlsx")) {
       setError("Only .xlsx files are accepted.");
+      return;
+    }
+    if (selected.size > MAX_WORKBOOK_BYTES) {
+      setError(WORKBOOK_TOO_LARGE);
       return;
     }
 
@@ -131,7 +154,7 @@ function UploadForm() {
       }
       const summary = body as PublishResponse;
       setPublishMessage(
-        `Saved ${summary.questions} question(s): ${summary.created} new, ${summary.updated} updated, across ${summary.subtopics} subtopic(s). ` +
+        `Saved ${summary.questions} question(s): ${summary.created} new, ${summary.updated} updated, across ${summary.subtopics} subtopic(s)${summary.images ? `, with ${summary.images} picture(s)` : ""}. ` +
           (summary.created
             ? summary.activeNew ? "New questions are live for students now." : "New questions are inactive until you publish them from Manage Questions."
             : "Existing questions kept their published/unpublished state."),
@@ -160,6 +183,10 @@ function UploadForm() {
           each with a header row starting <strong>Question ID</strong>. Questions are filed by Subject → Topic (the Unit column, T1, T2…) → Subtopic.
           Nothing is saved until every error is fixed and you press Import.
         </p>
+        <p className="mt-3 max-w-2xl text-ink-soft">
+          To add pictures, make columns called <strong>Question Image</strong> and <strong>Answer Image</strong> and insert each picture in its question&apos;s row.
+          The picture shows after the text, or wherever the text says <strong>[image]</strong>.
+        </p>
 
         <div className="sm-panel mt-8 p-6">
           <label className="block text-sm font-bold">
@@ -186,6 +213,7 @@ function UploadForm() {
             <h2 className="font-display text-xl font-bold">Validation summary</h2>
             <div className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
               <span className="rounded-md border-2 border-ink bg-moss-soft px-3 py-1 text-moss-dark">{result.questionCount} valid question(s)</span>
+              <span className="rounded-md border-2 border-ink bg-card px-3 py-1">{result.imageCount} picture(s)</span>
               <span className={`rounded-md border-2 border-ink px-3 py-1 ${result.errorCount ? "bg-orange-soft text-orange-dark" : "bg-card"}`}>{result.errorCount} error(s)</span>
               <span className="rounded-md border-2 border-ink bg-yellow-soft px-3 py-1">{result.warningCount} warning(s)</span>
             </div>
@@ -200,7 +228,7 @@ function UploadForm() {
                 </div>
                 {result.diff.newRows.length > 0 && (
                   <details className="mt-3"><summary className="cursor-pointer font-semibold">New questions (showing {result.diff.newRows.length} of {result.diff.new})</summary>
-                    <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto text-sm">{result.diff.newRows.map((row) => <li key={row.id} className="rounded-lg border-2 border-ink/20 bg-card p-2"><strong>{row.id}</strong> {row.question}</li>)}</ul>
+                    <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto text-sm">{result.diff.newRows.map((row) => <li key={row.id} className="rounded-lg border-2 border-ink/20 bg-card p-2"><strong>{row.id}</strong> {withoutImages(row.question)}</li>)}</ul>
                   </details>
                 )}
                 {result.diff.updatedRows.length > 0 && (
@@ -277,7 +305,15 @@ function UploadForm() {
                         <tr key={row.questionId} className="border-t-2 border-ink/10 align-top">
                           <td className="px-3 py-2 font-bold">{row.questionId}</td>
                           <td className="px-3 py-2">{row.subtopic}</td>
-                          <td className="max-w-xs px-3 py-2">{row.question}</td>
+                          <td className="max-w-xs px-3 py-2">
+                            <PreviewText text={row.question} images={result.previewImages} />
+                            {splitRichText(row.modelAnswer).filter((part) => part.type === "image").map((part, index) => (
+                              <span key={index} className="mt-2 block border-t-2 border-ink/10 pt-2 text-xs font-bold text-ink-soft">
+                                Answer picture
+                                <PreviewText text={`![${part.alt}](${part.value})`} images={result.previewImages} />
+                              </span>
+                            ))}
+                          </td>
                           <td className="px-3 py-2">{row.marks}</td>
                           <td className="px-3 py-2">{row.assessmentObjective}</td>
                           <td className="px-3 py-2">{row.qualification === "Separate Science only" ? "Separate only" : "Shared"}</td>

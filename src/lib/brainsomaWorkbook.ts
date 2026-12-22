@@ -1,11 +1,13 @@
 import "server-only";
 import * as XLSX from "xlsx";
 import type { Qualification, Subject, WorkbookTier } from "@/types/questions";
+import { placeImages, WorkbookImageReader, type WorkbookImage } from "@/lib/workbookImages";
 
 /**
  * Parser for the BrainSoma standard question workbook: a "Guide" sheet plus one sheet per
  * topic ("T1 Atomic Structure", …). Each topic sheet has a title block, then a header row
- * starting with "Question ID". Nothing here touches Supabase.
+ * starting with "Question ID". Pictures in the "Question Image" / "Answer Image" columns (or on top
+ * of the Question / Model Answer cells) are read with the row. Nothing here touches Supabase.
  */
 
 export const SUBJECT_CODES: Record<Subject, "BIO" | "CHEM" | "PHYS"> = { biology: "BIO", chemistry: "CHEM", physics: "PHYS" };
@@ -31,10 +33,12 @@ const COLUMNS = {
   questionType: "Question Type",
   keyTerms: "Key Terms",
   sourceNotes: "Source / Notes",
+  questionImage: "Question Image",
+  answerImage: "Answer Image",
 } as const;
 type Column = keyof typeof COLUMNS;
 
-const OPTIONAL_COLUMNS: Column[] = ["legacyId", "sourceNotes"];
+const OPTIONAL_COLUMNS: Column[] = ["legacyId", "sourceNotes", "questionImage", "answerImage"];
 export const REQUIRED_HEADERS = (Object.keys(COLUMNS) as Column[]).filter((key) => !OPTIONAL_COLUMNS.includes(key)).map((key) => COLUMNS[key]);
 
 const QUALIFICATIONS: Qualification[] = ["Combined and Separate Science", "Separate Science only"];
@@ -87,6 +91,8 @@ export interface WorkbookParseResult {
   rows: WorkbookQuestionRow[];
   issues: WorkbookIssue[];
   topics: WorkbookTopicSummary[];
+  /** Pictures used by the rows. Row text refers to them by placeholder until resolveImageUrls runs. */
+  images: WorkbookImage[];
 }
 
 const text = (value: unknown) => String(value ?? "").replace(/\r\n?/g, "\n").trim();
@@ -122,10 +128,12 @@ export function orderSubtopics(namesInSheetOrder: string[]): string[] {
 }
 
 export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookParseResult {
-  const workbook = XLSX.read(buffer, { type: buffer instanceof ArrayBuffer ? "array" : "buffer" });
+  const workbook = XLSX.read(buffer, { type: buffer instanceof ArrayBuffer ? "array" : "buffer", bookFiles: true });
   const rows: WorkbookQuestionRow[] = [];
   const issues: WorkbookIssue[] = [];
   const seenIds = new Map<string, string>();
+  const imageReader = new WorkbookImageReader(workbook);
+  const images = new Map<string, WorkbookImage>();
 
   for (const sheetName of workbook.SheetNames) {
     if (IGNORED_SHEETS.has(sheetName.trim().toLowerCase())) continue;
@@ -148,6 +156,11 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
     const sheetTopic = sheetName.match(/^T(\d{1,2})\b/i);
     let sortOrder = 0;
 
+    // The grid starts at the sheet's first used cell, which is not always A1.
+    const origin = XLSX.utils.decode_range(workbook.Sheets[sheetName]["!ref"] ?? "A1").s;
+    const sheetImages = imageReader.read(sheetName).filter((item) => item.row > origin.r + headerIndex);
+    const usedImages = new Set<(typeof sheetImages)[number]>();
+
     grid.slice(headerIndex + 1).forEach((cells, offset) => {
       const rowNumber = headerIndex + offset + 2; // 1-based spreadsheet row
       const cell = (key: Column) => (columnIndex[key] >= 0 ? text(cells[columnIndex[key]]) : "");
@@ -157,6 +170,16 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
       const fail = (message: string) => issues.push({ severity: "error", sheet: sheetName, row: rowNumber, questionId: questionId || undefined, message });
       const warn = (message: string) => issues.push({ severity: "warning", sheet: sheetName, row: rowNumber, questionId: questionId || undefined, message });
       const errorsBefore = issues.length;
+      const imagesFor = (...keys: Column[]) => {
+        const found = sheetImages.filter((item) => item.row === origin.r + headerIndex + 1 + offset && keys.some((key) => columnIndex[key] >= 0 && columnIndex[key] + origin.c === item.column));
+        found.forEach((item) => usedImages.add(item));
+        if (found.some((item) => !item.image)) fail("A picture on this row is not a PNG, JPEG, GIF or WebP. Save it as a PNG and insert it again.");
+        return found.flatMap(({ alt, image }) => (image ? [{ alt, image }] : []));
+      };
+      const questionImages = imagesFor("question", "questionImage");
+      const answerImages = imagesFor("modelAnswer", "answerImage");
+      if (/\[image\]/i.test(cell("question")) && !questionImages.length) fail("The Question says [image] but there is no picture in the Question Image column on this row.");
+      if (/\[image\]/i.test(cell("modelAnswer")) && !answerImages.length) fail("The Model Answer says [image] but there is no picture in the Answer Image column on this row.");
 
       for (const key of ["questionId", "subject", "unit", "subtopic", "question", "modelAnswer", "marks", "assessmentObjective", "qualification", "tier"] as const) {
         if (!cell(key)) fail(`${COLUMNS[key]} is required.`);
@@ -215,6 +238,8 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
         if (missingTerms.length) warn(`Key Term(s) not found in the Model Answer, so they can't be hidden in the hint: ${missingTerms.join("; ")}.`);
       }
 
+      for (const { image } of [...questionImages, ...answerImages]) images.set(image.path, image);
+
       rows.push({
         questionId,
         legacyId: cell("legacyId"),
@@ -222,8 +247,8 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
         topicNumber: topicNumber!,
         subtopic: cell("subtopic").replace(/\s+/g, " "),
         specificationReference: cell("specificationReference"),
-        question: cell("question"),
-        modelAnswer,
+        question: placeImages(cell("question"), questionImages),
+        modelAnswer: placeImages(modelAnswer, answerImages),
         marks,
         assessmentObjective: assessmentObjective!,
         qualification: qualification!,
@@ -237,6 +262,10 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
         row: rowNumber,
       });
     });
+
+    for (const stray of sheetImages.filter((item) => !usedImages.has(item))) {
+      issues.push({ severity: "warning", sheet: sheetName, row: stray.row + 1, message: "A picture here was skipped. Move its top left corner into the Question Image or Answer Image cell of its question." });
+    }
   }
 
   const topics = summariseTopics(rows);
@@ -256,7 +285,7 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
     issues.push({ severity: "error", message: "No questions were found. Each topic sheet needs a header row starting with \"Question ID\"." });
   }
 
-  return { rows, issues, topics };
+  return { rows, issues, topics, images: [...images.values()] };
 }
 
 export function summariseTopics(rows: WorkbookQuestionRow[]): WorkbookTopicSummary[] {
@@ -267,13 +296,17 @@ export function summariseTopics(rows: WorkbookQuestionRow[]): WorkbookTopicSumma
   }
   return [...groups.values()]
     .map((topicRows) => {
-      const order = orderSubtopics(topicRows.map((row) => row.subtopic));
+      const names = orderSubtopics(topicRows.map((row) => row.subtopic));
+      // "6.12 Lenses" is always 12th, so a workbook holding only a few subtopics can't reshuffle the saved order.
+      const numbers = names.map((name) => Number(name.match(NUMBERED_SUBTOPIC)?.[2] ?? 0));
+      const last = Math.max(0, ...numbers);
+      const numberedCount = numbers.filter(Boolean).length;
       return {
         subject: topicRows[0].subject,
         topicNumber: topicRows[0].topicNumber,
         sheet: topicRows[0].sheet,
         questionCount: topicRows.length,
-        subtopics: order.map((name, index) => ({ name, order: index + 1, questionCount: topicRows.filter((row) => row.subtopic === name).length })),
+        subtopics: names.map((name, index) => ({ name, order: numbers[index] || last + index + 1 - numberedCount, questionCount: topicRows.filter((row) => row.subtopic === name).length })),
       };
     })
     .sort((left, right) => left.subject.localeCompare(right.subject) || left.topicNumber - right.topicNumber);
