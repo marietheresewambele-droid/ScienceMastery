@@ -10,6 +10,7 @@ export type SyncKind = "reviews" | "ids" | "lww" | "courses" | "activity";
 export const COURSES_KEY = "sciencemastery_courses_v1";
 export const ACTIVITY_KEY = "sciencemastery_activity_v1";
 export const EXAM_CALENDAR_KEY = "brainsoma_exam_calendar";
+export const AVATAR_KEY = "brainsoma_avatar_v1";
 
 const TOPIC_KEY = /^brainsoma_v2_(biology|chemistry|physics)_.+_(reviews|completed|bookmarks|needspractice)$/;
 
@@ -18,7 +19,7 @@ export function classifyKey(key: string): SyncKind | null {
   const topic = TOPIC_KEY.exec(key);
   if (topic) return topic[2] === "reviews" ? "reviews" : topic[2] === "completed" ? "ids" : "lww";
   if (key === COURSES_KEY) return "courses";
-  if (key === EXAM_CALENDAR_KEY) return "lww";
+  if (key === EXAM_CALENDAR_KEY || key === AVATAR_KEY) return "lww";
   if (key === ACTIVITY_KEY) return "activity";
   return null;
 }

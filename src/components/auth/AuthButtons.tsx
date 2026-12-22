@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import AvatarButton from "@/components/avatar/AvatarButton";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { flushSync } from "@/lib/sync";
 
@@ -10,7 +11,7 @@ type Variant = "landing" | "compact";
 
 /**
  * Header auth controls: Sign in / Create account when signed out,
- * My Learning / Sign out when signed in. Renders nothing until the session is
+ * My Learning / Sign out and the student's avatar when signed in. Renders nothing until the session is
  * known so the wrong buttons never flash.
  */
 export function AuthButtons({ variant = "compact", showDashboard = true }: { variant?: Variant; showDashboard?: boolean }) {
@@ -48,5 +49,7 @@ export function AuthButtons({ variant = "compact", showDashboard = true }: { var
   return <div className="flex items-center gap-2">
     {showDashboard && <Link href="/dashboard" className={`${variant === "landing" ? "sm-btn bg-orange px-4 py-2.5 text-sm text-white" : linkClass}`}>My Learning</Link>}
     <button type="button" onClick={signOut} disabled={busy} className={`${linkClass} disabled:opacity-60`}>{busy ? "Signing out…" : "Sign out"}</button>
+    {/* Phone headers have no room to spare; the dashboard shows the avatar there. */}
+    <div className="hidden sm:flex"><AvatarButton className="h-10 w-10" /></div>
   </div>;
 }
