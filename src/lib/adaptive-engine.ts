@@ -100,7 +100,8 @@ export function keyTermHints(source: string, keyTerms: string[]): [string, strin
 }
 
 export function getAdaptiveHints(question: MasteryQuestion): [string, string] {
-  const source = answerSource(question);
+  // Pictures in the answer would show up in the hint as a raw address.
+  const source = answerSource(question).replace(/!\[[^\]]*\]\([^)\s]*\)/g, "").trim();
   if (!source) return ["Use the wording of the question to structure your answer.", "State the key point asked for in the question."];
   const fromKeyTerms = question.keyTerms?.length ? keyTermHints(source, question.keyTerms) : null;
   if (fromKeyTerms) return fromKeyTerms;

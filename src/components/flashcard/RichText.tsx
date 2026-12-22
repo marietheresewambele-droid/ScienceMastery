@@ -21,7 +21,8 @@ export default function RichText({ text, className = "" }: { text: string; class
           // eslint-disable-next-line @next/next/no-img-element
           <img key={index} src={part.value} alt={part.alt || "Question diagram"} className="my-3 block max-h-72 max-w-full rounded-lg border-2 border-ink bg-white object-contain" />
         ) : (
-          <span key={index} className="whitespace-pre-line">{part.value}</span>
+          // The picture already sits on its own line, so the line breaks around it would only add gaps.
+          <span key={index} className="whitespace-pre-line">{index ? part.value.replace(/^\n/, "") : part.value}</span>
         ),
       )}
     </span>

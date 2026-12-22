@@ -81,3 +81,10 @@ test("numbered subtopics sort numerically; unnumbered ones follow in sheet order
     ["1.1 Cell Structure", "1.2 Cell Division", "1.10 Late", "Microscopy", "Osmosis"],
   );
 });
+
+test("numbered subtopics keep their own position when a workbook holds only some of them", () => {
+  const result = parseBrainsomaWorkbook(workbook({
+    "T1 Cell Biology": [row({ Subtopic: "1.9 Osmosis" }), row({ "Question ID": "BIO-T01-Q002", Subtopic: "1.2 Cell Division" }), row({ "Question ID": "BIO-T01-Q003", Subtopic: "Extra" })],
+  }));
+  assert.deepEqual(result.topics[0].subtopics.map(({ name, order }) => [name, order]), [["1.2 Cell Division", 2], ["1.9 Osmosis", 9], ["Extra", 10]]);
+});
