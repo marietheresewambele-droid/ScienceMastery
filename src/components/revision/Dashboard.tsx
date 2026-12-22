@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AuthButtons } from "@/components/auth/AuthButtons";
+import AvatarButton from "@/components/avatar/AvatarButton";
 import CourseSelector from "@/components/courses/CourseSelector";
 import { topicRegistry } from "@/data/topics/registry";
 import { readProgress } from "@/lib/progress";
@@ -185,9 +186,14 @@ export default function Dashboard() {
           <div aria-hidden="true" className="pointer-events-none absolute hidden sm:block -bottom-20 right-40 h-40 w-40 rounded-full border-2 border-ink/10 bg-orange-soft/70" />
           <div className="relative grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
             <div>
-              <p className="text-sm font-bold uppercase tracking-widest text-orange-dark">{greeting()}</p>
-              <h1 className="mt-2 font-display text-4xl font-bold sm:text-5xl">Dashboard</h1>
-              <p className="mt-3 max-w-md text-base text-ink-soft">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <AvatarButton className="h-20 w-20 sm:h-24 sm:w-24" showEdit />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold uppercase tracking-widest text-orange-dark">{greeting()}</p>
+                  <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">Dashboard</h1>
+                </div>
+              </div>
+              <p className="mt-4 max-w-md text-base text-ink-soft">
                 {dueToday > 0
                   ? <>You have <strong className="text-ink">{dueToday} question{dueToday === 1 ? "" : "s"}</strong> ready to review today.</>
                   : <>You&apos;re all caught up. Start something new to keep the momentum going.</>}
