@@ -3,57 +3,26 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/purity, react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AuthButtons } from "@/components/auth/AuthButtons";
 import AvatarButton from "@/components/avatar/AvatarButton";
 import CourseSelector from "@/components/courses/CourseSelector";
 import { topicRegistry } from "@/data/topics/registry";
 import { readProgress } from "@/lib/progress";
-import { useHomeHref } from "@/hooks/useHomeHref";
 import Achievements from "@/components/revision/Achievements";
 import { LineIcon } from "@/components/revision/AchievementBadge";
 import ExamCalendar from "@/components/revision/ExamCalendar";
 import StreakCard from "@/components/revision/StreakCard";
+import { Bar, Ring, pct } from "@/components/shared/Progress";
+import SiteHeader from "@/components/shared/SiteHeader";
 import { useActivity } from "@/lib/activity";
 import { SUBJECT_NAMES, addCourse, courseLabel, removeCourse, useCourses, type Course } from "@/lib/courses";
 import { subtopicsFor, useQuestionBank } from "@/lib/questionBank";
+import { SUBJECT_STYLE } from "@/lib/subjectStyle";
 import type { Subject } from "@/types/questions";
 
 /** A card is "secure" once the spaced-repetition schedule has pushed it a week or more ahead. */
 const SECURE_INTERVAL_DAYS = 7;
 
 const ALL_SUBJECTS: Subject[] = ["biology", "chemistry", "physics"];
-
-const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
-
-function Bar({ value, tone = "bg-orange", thin = false }: { value: number; tone?: string; thin?: boolean }) {
-  return (
-    <div className={`${thin ? "h-2" : "h-3"} overflow-hidden rounded-full border-2 border-ink bg-cream-soft`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full rounded-full ${tone} transition-all`} style={{ width: `${value}%` }} />
-    </div>
-  );
-}
-
-/** Colours and icon for each science, matching the landing page (biology moss, chemistry teal, physics orange). */
-const SUBJECT_STYLE: Record<Subject, { fill: string; bar: string; soft: string; text: string; icon: string }> = {
-  biology: { fill: "var(--color-moss)", bar: "bg-moss", soft: "bg-moss-soft", text: "text-moss-dark", icon: "biologist" },
-  chemistry: { fill: "var(--color-teal)", bar: "bg-teal", soft: "bg-teal-soft", text: "text-teal-dark", icon: "chemist" },
-  physics: { fill: "var(--color-orange)", bar: "bg-orange", soft: "bg-orange-soft", text: "text-orange-dark", icon: "physicist" },
-};
-
-function Ring({ value, colour, size = 84, children }: { value: number; colour: string; size?: number; children?: React.ReactNode }) {
-  const r = 34;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 84 84" width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle cx="42" cy="42" r={r} fill="var(--color-card)" stroke="var(--color-ink)" strokeWidth="12" />
-        <circle cx="42" cy="42" r={r} fill="none" stroke="var(--color-cream-soft)" strokeWidth="8" />
-        <circle cx="42" cy="42" r={r} fill="none" stroke={colour} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(value / 100) * c} ${c}`} className="transition-all" />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
-    </div>
-  );
-}
 
 function greeting() {
   const hour = new Date().getHours();
@@ -65,7 +34,6 @@ export default function Dashboard() {
   const [dataVersion, setDataVersion] = useState(0);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Omit<Course, "id"> | null>(null);
-  const homeHref = useHomeHref();
   const bank = useQuestionBank();
   const { courses, ready: coursesReady } = useCourses();
   const activity = useActivity();
@@ -166,18 +134,7 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-cream text-ink">
-      <header className="border-b-2 border-ink bg-cream/95">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5">
-          <Link href={homeHref} className="font-display text-lg font-bold">
-            Brain<span className="text-orange">Soma</span>
-          </Link>
-          <nav className="flex flex-wrap items-center gap-5 text-sm font-bold text-ink-soft">
-            <Link href="/courses" className="hover:text-orange-dark">Courses</Link>
-            <Link href="/practice" className="text-orange-dark">Revision centre</Link>
-            <AuthButtons showDashboard={false} />
-          </nav>
-        </div>
-      </header>
+      <SiteHeader active="revision" showDashboard={false} />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
         {/* Hero: greeting, the one thing to do next, and headline numbers. */}
