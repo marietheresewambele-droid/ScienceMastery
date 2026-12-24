@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 import ProgressSync from "@/components/auth/ProgressSync";
+import SiteFooter from "@/components/shared/SiteFooter";
+
+// next/font serves these from our own domain, so students' browsers never contact Google for fonts.
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", display: "swap" });
+const fredoka = Fredoka({ subsets: ["latin"], variable: "--font-fredoka", display: "swap" });
 
 export const metadata: Metadata = {
   title: "BrainSoma",
@@ -14,17 +20,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
-        />
-      </head>
+    <html lang="en" className={`${nunito.variable} ${fredoka.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-cream text-ink"><ProgressSync />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

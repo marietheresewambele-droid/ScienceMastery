@@ -14,6 +14,10 @@ export const AVATAR_KEY = "brainsoma_avatar_v1";
 
 const TOPIC_KEY = /^brainsoma_v2_(biology|chemistry|physics)_.+_(reviews|completed|bookmarks|needspractice)$/;
 
+/** Progress kept only on this device. It is never uploaded, but signing out must still clear it. */
+export const isDeviceOnlyKey = (key: string) =>
+  key === "brainsoma_adaptive_v2" || key.startsWith("sciencemastery_session_v1:") || /^challenge_.+_best$/.test(key);
+
 /** Which merge rule applies to a localStorage key, or null when the key is not synced. */
 export function classifyKey(key: string): SyncKind | null {
   const topic = TOPIC_KEY.exec(key);

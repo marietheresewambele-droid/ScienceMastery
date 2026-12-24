@@ -150,12 +150,5 @@ export default function Home() {
         <Link href="/signup" className="sm-btn mt-10 bg-card px-10 py-4 text-lg text-ink">Get started, it&apos;s free</Link>
       </Reveal>
     </section>
-
-    <footer className="bg-ink py-10 text-cream/60">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
-        <span className="font-display text-xl font-bold text-cream">Brain<span className="text-yellow">Soma</span></span>
-        <p className="text-sm">Free AQA GCSE Biology, Chemistry and Physics revision.</p>
-      </div>
-    </footer>
   </main>;
 }
