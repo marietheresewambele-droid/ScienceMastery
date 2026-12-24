@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { AuthLayout, errorClass, fieldClass, primaryButtonClass } from "@/components/auth/AuthLayout";
+import { MIN_PASSWORD_LENGTH, passwordError } from "@/lib/password";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function ResetPasswordPage() {
   const [ready, setReady] = useState(false);
@@ -51,14 +50,15 @@ export default function ResetPasswordPage() {
     };
   }, []);
 
-  const passwordTooShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
+  const passwordProblem = password ? passwordError(password) : null;
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
-  const canSubmit = password.length >= MIN_PASSWORD_LENGTH && password === confirmPassword;
+  const canSubmit = !passwordError(password) && password === confirmPassword;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (password.length < MIN_PASSWORD_LENGTH) return setError("Your password must be at least 8 characters long.");
+    const problem = passwordError(password);
+    if (problem) return setError(problem);
     if (password !== confirmPassword) return setError("The passwords do not match.");
 
     setBusy(true);
@@ -82,11 +82,11 @@ export default function ResetPasswordPage() {
   if (checking) return <AuthLayout eyebrow="Secure recovery" title="Checking your reset link" description="Please wait while we verify that this password-reset link is valid."><div className="h-2 overflow-hidden rounded-full border-2 border-ink bg-cream-soft"><div className="h-full w-1/2 animate-pulse rounded-full bg-orange" /></div></AuthLayout>;
   if (!ready) return <AuthLayout eyebrow="Reset link unavailable" title="Request a new link" description="This password-reset link is invalid or has expired. Please request a new one."><Link className={`${primaryButtonClass} block text-center`} href="/forgot-password">Send a new reset link</Link><p className="mt-5 text-center text-sm"><Link className="font-bold text-orange-dark" href="/login">Back to sign in</Link></p></AuthLayout>;
 
-  return <AuthLayout eyebrow="Secure your account" title="Choose a new password" description="Your new password must be at least 8 characters long.">
+  return <AuthLayout eyebrow="Secure your account" title="Choose a new password" description="Use at least 8 characters, with a letter and a number.">
     <form className="space-y-5" onSubmit={submit}>
-      <label className="block text-sm font-bold">New password<div className="relative"><input className={`${fieldClass} pr-16`} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" placeholder="At least 8 characters" minLength={8} required /><button className="absolute right-4 top-[1.3rem] text-xs font-black text-orange-dark" type="button" onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? "Hide" : "Show"}</button></div></label>
+      <label className="block text-sm font-bold">New password<div className="relative"><input className={`${fieldClass} pr-16`} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" placeholder="At least 8 characters" minLength={MIN_PASSWORD_LENGTH} required /><button className="absolute right-4 top-[1.3rem] text-xs font-black text-orange-dark" type="button" onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? "Hide" : "Show"}</button></div></label>
       <label className="block text-sm font-bold">Confirm new password<div className="relative"><input className={`${fieldClass} pr-16`} type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" placeholder="Type your new password again" required /><button className="absolute right-4 top-[1.3rem] text-xs font-black text-orange-dark" type="button" onClick={() => setShowConfirmPassword((shown) => !shown)}>{showConfirmPassword ? "Hide" : "Show"}</button></div></label>
-      {passwordTooShort && <p className="text-xs font-bold text-orange-dark">Password must be at least 8 characters.</p>}
+      {passwordProblem && <p className="text-xs font-bold text-orange-dark">{passwordProblem}</p>}
       {passwordsMismatch && <p className="text-xs font-bold text-orange-dark">Passwords do not match.</p>}
       {error && <p className={errorClass} role="alert">{error}</p>}
       <button className={primaryButtonClass} disabled={busy || !canSubmit} type="submit">{busy ? "Saving password…" : "Save new password"}</button>
