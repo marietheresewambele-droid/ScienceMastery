@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import { AuthLayout, errorClass, fieldClass, primaryButtonClass } from "@/components/auth/AuthLayout";
 import { readableAuthEmailError } from "@/lib/auth-error";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { MINIMUM_AGE } from "@/lib/legal";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 function passwordError(password: string) {
@@ -21,6 +22,7 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [existingAccount, setExistingAccount] = useState(false);
@@ -30,6 +32,7 @@ export default function SignUpPage() {
     event.preventDefault();
     setError("");
     setExistingAccount(false);
+    if (!agreed) return setError("Please tick the box about your age and our terms first.");
     const problem = passwordError(password);
     if (problem) return setError(problem);
     if (password !== confirmPassword) return setError("The passwords do not match.");
@@ -89,8 +92,13 @@ export default function SignUpPage() {
   }
 
   return <AuthLayout eyebrow="Create your account" title="Start mastering science" description="Create a free account to keep your progress across Biology, Chemistry and Physics. Supabase will email you a verification link after signup.">
-    <GoogleSignInButton label="Sign up with Google" />
-    <form className="space-y-5" onSubmit={submit}>
+    <label className="mb-6 flex gap-3 rounded-2xl border-2 border-ink bg-cream-soft p-4 text-sm leading-6">
+      <input type="checkbox" form="signup-form" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-orange-dark" />
+      <span>I am {MINIMUM_AGE} or over. If I am under 13, a parent or carer knows I am signing up. By creating an account you agree to our <Link className="font-extrabold text-orange-dark underline" href="/terms" target="_blank">Terms</Link>. Our <Link className="font-extrabold text-orange-dark underline" href="/privacy" target="_blank">Privacy notice</Link> explains how we use your information.</span>
+    </label>
+    {/* Google creates the account in one click, so its button waits for the box above. */}
+    <div inert={!agreed} className={agreed ? undefined : "opacity-50"}><GoogleSignInButton label="Sign up with Google" /></div>
+    <form id="signup-form" className="space-y-5" onSubmit={submit}>
       <label className="block text-sm font-bold">First name<input className={fieldClass} value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" placeholder="Your first name" required /></label>
       <label className="block text-sm font-bold">Email address<input className={fieldClass} type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" required /></label>
       <label className="block text-sm font-bold">Password<div className="relative"><input className={`${fieldClass} pr-16`} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" placeholder="At least 8 characters" minLength={8} required /><button className="absolute right-4 top-[1.3rem] text-xs font-black text-orange-dark" type="button" onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? "Hide" : "Show"}</button></div></label>

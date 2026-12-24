@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AuthLayout, errorClass, fieldClass, primaryButtonClass } from "@/components/auth/AuthLayout";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { MINIMUM_AGE } from "@/lib/legal";
 import { safeNextPath } from "@/lib/safe-next";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -34,6 +35,8 @@ export default function LoginPage() {
   }
 
   return <AuthLayout eyebrow="Welcome back" title="Sign in to BrainSoma" description="Continue from where you left off and keep building your GCSE science mastery.">
+    {/* Google sign-in creates an account for anyone who doesn't have one yet. */}
+    <p className="mb-5 text-xs leading-5 text-ink-soft">New to BrainSoma? Using Google here creates an account. You must be {MINIMUM_AGE} or over, and if you are under 13, a parent or carer must know. You also agree to our <Link className="font-bold text-orange-dark underline" href="/terms">Terms</Link>. Our <Link className="font-bold text-orange-dark underline" href="/privacy">Privacy notice</Link> explains how we use your information.</p>
     <GoogleSignInButton />
     <form className="space-y-5" onSubmit={submit}>
       <label className="block text-sm font-bold">Email address<input className={fieldClass} type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" required /></label>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { canonical, classifyKey, mergeValues, sameValue } from "@/lib/syncMerge";
+import { canonical, classifyKey, isDeviceOnlyKey, mergeValues, sameValue } from "@/lib/syncMerge";
 
 /**
  * Mirrors the progress kept in localStorage into public.student_sync for signed-in students.
@@ -30,14 +30,15 @@ const parse = (raw: string | null): unknown => {
   try { return JSON.parse(raw); } catch { return undefined; }
 };
 
-function syncedLocalKeys(): string[] {
+function localKeys(matches: (key: string) => boolean): string[] {
   const keys: string[] = [];
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index);
-    if (key && classifyKey(key)) keys.push(key);
+    if (key && matches(key)) keys.push(key);
   }
   return keys;
 }
+const syncedLocalKeys = () => localKeys((key) => Boolean(classifyKey(key)));
 
 /** Tells the app that synced data changed underneath it (another device, or a sign-out). */
 function announce() {
@@ -91,7 +92,7 @@ export async function pushDirty(client: SupabaseClient, userId: string) {
 
 /** Removes the previous student's data from this browser so it never reaches the next account. */
 export function clearSyncedLocalData() {
-  for (const key of syncedLocalKeys()) localStorage.removeItem(key);
+  for (const key of [...syncedLocalKeys(), ...localKeys(isDeviceOnlyKey)]) localStorage.removeItem(key);
   localStorage.removeItem(META_KEY);
   localStorage.removeItem(OWNER_KEY);
   announce();

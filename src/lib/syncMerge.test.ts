@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyKey, mergeValues, sameValue } from "@/lib/syncMerge";
+import { classifyKey, isDeviceOnlyKey, mergeValues, sameValue } from "@/lib/syncMerge";
 import { bestStreak, currentStreak, dayKey, goalDaysMet, recentDays } from "@/lib/activityMath";
 
 const review = (id: string, reviewedAt: string, rating = "good") => ({ id, rating, reviewedAt, dueAt: reviewedAt, intervalDays: 1, repetitions: 1 });
@@ -64,4 +64,12 @@ test("streaks count consecutive days and stay alive until the end of today", () 
   assert.equal(week.length, 7);
   assert.equal(week[6].key, "2026-10-27");
   assert.equal(week[5].count, 3);
+});
+
+test("sign-out clears device-only progress but nothing else", () => {
+  assert.ok(isDeviceOnlyKey("sciencemastery_session_v1:flashcards:physics:energy:"));
+  assert.ok(isDeviceOnlyKey("challenge_bio-01_best"));
+  assert.ok(isDeviceOnlyKey("brainsoma_adaptive_v2"));
+  assert.equal(isDeviceOnlyKey("sb-project-auth-token"), false);
+  assert.equal(isDeviceOnlyKey("unrelated"), false);
 });
