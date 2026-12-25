@@ -39,15 +39,15 @@ export function AuthButtons({ variant = "compact", showDashboard = true }: { var
 
   if (signedIn === null) return <div className="h-10 w-24" aria-hidden="true" />;
 
-  const linkClass = "rounded-xl px-3 py-2.5 text-sm font-bold text-ink-soft hover:text-orange";
+  const linkClass = "rounded-xl px-3 py-2.5 text-sm font-bold text-ink-soft hover:text-orange-dark";
   if (!signedIn) {
     return <div className="flex items-center gap-2">
       <Link href="/login" className={`${variant === "landing" ? "hidden sm:block " : ""}${linkClass}`}>Sign in</Link>
-      {variant === "landing" && <Link href="/signup" className="sm-btn bg-orange px-4 py-2.5 text-sm text-white">Create account</Link>}
+      {variant === "landing" && <Link href="/signup" className="sm-btn bg-orange px-4 py-2.5 text-sm text-ink">Create account</Link>}
     </div>;
   }
   return <div className="flex items-center gap-2">
-    {showDashboard && <Link href="/dashboard" className={`${variant === "landing" ? "sm-btn bg-orange px-4 py-2.5 text-sm text-white" : linkClass}`}>My Learning</Link>}
+    {showDashboard && <Link href="/dashboard" className={`${variant === "landing" ? "sm-btn bg-orange px-4 py-2.5 text-sm text-ink" : linkClass}`}>My Learning</Link>}
     <button type="button" onClick={signOut} disabled={busy} className={`${linkClass} disabled:opacity-60`}>{busy ? "Signing out…" : "Sign out"}</button>
     {/* Phone headers have no room to spare; the dashboard shows the avatar there. */}
     <div className="hidden sm:flex"><AvatarButton className="h-10 w-10" /></div>

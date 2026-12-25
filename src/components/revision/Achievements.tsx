@@ -158,14 +158,14 @@ export default function Achievements({ completed, total, bookmarks, subjects, to
                       unlocked={achievement.unlocked}
                       tier={achievement.badge || undefined}
                     />
-                    <p className={`mt-3 font-display text-sm font-semibold ${achievement.unlocked ? "text-ink" : "text-ink-soft/60"}`}>
+                    <p className={`mt-3 font-display text-sm font-semibold ${achievement.unlocked ? "text-ink" : "text-ink-soft"}`}>
                       {achievement.title}
                     </p>
-                    <p className={`mt-1 text-xs leading-5 ${achievement.unlocked ? "text-ink-soft" : "text-ink-soft/50"}`}>
+                    <p className="mt-1 text-xs leading-5 text-ink-soft">
                       {achievement.description}
                     </p>
                     {!achievement.unlocked && (
-                      <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-ink-soft/50">Locked</p>
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-ink-soft">Locked</p>
                     )}
                   </div>
                 ))}

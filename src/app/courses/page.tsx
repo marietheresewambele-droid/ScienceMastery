@@ -67,7 +67,7 @@ export default function CoursesPage() {
           <p className="text-sm font-bold uppercase tracking-widest text-orange-dark">AQA GCSE Science</p>
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">Courses</h1>
           <p className="mt-4 max-w-md text-base text-ink-soft">Tell us which course you take, then open a science to start revising.</p>
-          {courses.length > 0 && <Link href="/dashboard" className="sm-btn mt-6 bg-orange px-6 py-3 text-white">Go to dashboard →</Link>}
+          {courses.length > 0 && <Link href="/dashboard" className="sm-btn mt-6 bg-orange px-6 py-3 text-ink">Go to dashboard →</Link>}
         </Hero>
 
         <section className="sm-panel mt-8 p-6" aria-labelledby="your-course">
@@ -111,7 +111,7 @@ export default function CoursesPage() {
                     ))}
                   </ol>
                   <div className="flex flex-wrap gap-3 border-t-2 border-ink/10 p-5">
-                    <Link href={`/${subject}?pathway=${pathway}&tier=${tier}`} className={`sm-btn px-5 py-2.5 text-sm text-white ${style.bar}`}>Open {name}</Link>
+                    <Link href={`/${subject}?pathway=${pathway}&tier=${tier}`} className={`sm-btn px-5 py-2.5 text-sm text-ink ${style.bar}`}>Open {name}</Link>
                     <button type="button" aria-pressed={saved} aria-label={saved ? `Remove ${name} from my dashboard` : `Add ${name} to my dashboard`} onClick={() => (saved ? removeCourse(id) : addCourse(draft))} className={`sm-btn px-4 py-2.5 text-sm text-ink ${saved ? "bg-yellow" : "bg-card"}`}>
                       {saved ? "✓ On dashboard" : "+ Dashboard"}
                     </button>

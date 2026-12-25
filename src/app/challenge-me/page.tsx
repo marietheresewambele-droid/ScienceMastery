@@ -81,7 +81,7 @@ export default function ChallengeMePage() {
                       </div>
                       <Link
                         href={`/challenge-me/${challenge.id}`}
-                        className="sm-btn !rounded-xl mt-4 bg-orange px-4 py-2.5 text-sm text-white"
+                        className="sm-btn !rounded-xl mt-4 bg-orange px-4 py-2.5 text-sm text-ink"
                       >
                         {best !== undefined ? "Try again" : "Start challenge"}
                       </Link>

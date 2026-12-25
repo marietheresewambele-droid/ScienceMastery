@@ -40,6 +40,6 @@ export function AuthLayout({ eyebrow, title, description, children }: { eyebrow:
   );
 }
 
-export const fieldClass = "mt-2 w-full rounded-xl border-2 border-ink bg-card px-4 py-3 text-ink outline-none transition placeholder:text-ink-soft/50 focus:border-orange focus:ring-4 focus:ring-orange/15";
-export const primaryButtonClass = "sm-btn w-full !rounded-xl bg-orange px-5 py-3.5 text-white disabled:cursor-wait disabled:opacity-60";
+export const fieldClass = "mt-2 w-full rounded-xl border-2 border-ink bg-card px-4 py-3 text-ink outline-none transition placeholder:text-ink-soft focus:border-orange focus:ring-4 focus:ring-orange/15";
+export const primaryButtonClass = "sm-btn w-full !rounded-xl bg-orange px-5 py-3.5 text-ink disabled:cursor-wait disabled:opacity-60";
 export const errorClass = "rounded-xl border-2 border-orange-dark bg-orange-soft px-4 py-3 text-sm text-orange-dark";

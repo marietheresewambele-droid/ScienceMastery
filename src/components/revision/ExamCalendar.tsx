@@ -124,7 +124,7 @@ export default function ExamCalendar() {
           placeholder="Exam name (e.g. Paper 1)"
           aria-label="Exam name"
           required
-          className="rounded-xl border-2 border-ink bg-card px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/50"
+          className="rounded-xl border-2 border-ink bg-card px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft"
         />
         <input
           type="date"
@@ -134,7 +134,7 @@ export default function ExamCalendar() {
           required
           className="rounded-xl border-2 border-ink bg-card px-3 py-2.5 text-sm text-ink"
         />
-        <button type="submit" className="sm-btn !rounded-xl bg-orange px-4 py-2.5 text-sm text-white">
+        <button type="submit" className="sm-btn !rounded-xl bg-orange px-4 py-2.5 text-sm text-ink">
           Add exam
         </button>
       </form>
@@ -149,7 +149,7 @@ export default function ExamCalendar() {
           const days = daysUntil(exam.date);
           const urgency =
             days === 0
-              ? "bg-orange text-white"
+              ? "bg-orange text-ink"
               : days <= 7
                 ? "bg-orange-soft text-orange-dark"
                 : "bg-moss-soft text-moss-dark";

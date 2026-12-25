@@ -126,10 +126,10 @@ export default function Dashboard() {
   const overall = pct(answered, totalQuestions);
 
   const stats: { label: string; value: string; tone: string }[] = [
-    { label: "Due today", value: String(dueToday), tone: "bg-orange text-white" },
+    { label: "Due today", value: String(dueToday), tone: "bg-orange text-ink" },
     { label: "Day streak", value: String(activity.streak), tone: "bg-yellow text-ink" },
-    { label: "Answered", value: String(answered), tone: "bg-teal text-white" },
-    { label: "Overall", value: `${overall}%`, tone: "bg-moss text-white" },
+    { label: "Answered", value: String(answered), tone: "bg-teal text-ink" },
+    { label: "Overall", value: `${overall}%`, tone: "bg-moss text-ink" },
   ];
 
   return (
@@ -157,7 +157,7 @@ export default function Dashboard() {
                 {activity.streak > 0 && <> Keep your <strong className="text-ink">{activity.streak}-day streak</strong> alive.</>}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link href={dueToday > 0 ? "/practice?mode=due" : "/practice"} className="sm-btn bg-orange px-6 py-3 text-white">
+                <Link href={dueToday > 0 ? "/practice?mode=due" : "/practice"} className="sm-btn bg-orange px-6 py-3 text-ink">
                   {dueToday > 0 ? "Continue revising →" : "Start practising →"}
                 </Link>
                 <Link href="/courses" className="sm-btn bg-card px-6 py-3 text-ink">Browse topics</Link>
@@ -202,7 +202,7 @@ export default function Dashboard() {
                         </span>
                       </span>
                       {t.due > 0 && (
-                        <span className="shrink-0 rounded-full border-2 border-ink bg-orange px-2.5 py-0.5 text-xs font-bold text-white">{t.due} due</span>
+                        <span className="shrink-0 rounded-full border-2 border-ink bg-orange px-2.5 py-0.5 text-xs font-bold text-ink">{t.due} due</span>
                       )}
                       <span aria-hidden="true" className="hidden font-bold text-ink-soft transition sm:inline group-hover:translate-x-0.5">→</span>
                     </Link>
@@ -230,7 +230,7 @@ export default function Dashboard() {
                 type="button"
                 disabled={!draft}
                 onClick={() => { if (draft) { addCourse(draft); setDraft(null); setAdding(false); } }}
-                className="sm-btn mt-4 bg-orange px-5 py-2.5 text-sm text-white disabled:opacity-40"
+                className="sm-btn mt-4 bg-orange px-5 py-2.5 text-sm text-ink disabled:opacity-40"
               >
                 Add to dashboard
               </button>

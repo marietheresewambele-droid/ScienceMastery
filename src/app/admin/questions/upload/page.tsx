@@ -338,7 +338,7 @@ function UploadForm() {
             <button
               onClick={publish}
               disabled={!result.canPublish || publishing}
-              className="sm-btn mt-4 bg-orange px-6 py-3 text-white disabled:opacity-40"
+              className="sm-btn mt-4 bg-orange px-6 py-3 text-ink disabled:opacity-40"
             >
               {publishing ? "Saving…" : `Import ${result.questionCount} question(s)`}
             </button>

@@ -40,7 +40,7 @@ export default function SubtopicGrid({ topic, subtopics, questions, completed }:
               <span className="text-xs font-bold text-ink-soft">{done}/{subtopic.questionCount}</span>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Link href={`/practice?mode=flashcards&${query}`} aria-label={`Practise ${subtopic.title}`} className={`sm-btn px-4 py-2 text-sm text-white ${style.bar}`}>Practice</Link>
+              <Link href={`/practice?mode=flashcards&${query}`} aria-label={`Practise ${subtopic.title}`} className={`sm-btn px-4 py-2 text-sm text-ink ${style.bar}`}>Practice</Link>
               <Link href={`/practice?mode=exam&${query}`} aria-label={`Exam mode for ${subtopic.title}`} className="sm-btn bg-card px-4 py-2 text-sm text-ink">Exam</Link>
             </div>
           </article>

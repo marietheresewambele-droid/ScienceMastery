@@ -6,7 +6,7 @@ import RichText, { splitRichText } from "@/components/flashcard/RichText";
 import type { MasteryQuestion, ReviewRating } from "@/types/questions";
 
 const ratingStyles: Record<ReviewRating, string> = {
-  again: "bg-orange-dark hover:brightness-110",
+  again: "bg-orange hover:brightness-110",
   hard: "bg-yellow-dark hover:brightness-110",
   good: "bg-moss hover:brightness-110",
   easy: "bg-teal hover:brightness-110",
@@ -52,7 +52,7 @@ function BookmarkButton({ bookmarked, onToggle }: { bookmarked: boolean; onToggl
       }}
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition ${
         bookmarked
-          ? "border-ink bg-orange text-white"
+          ? "border-ink bg-orange text-ink"
           : "border-ink bg-card text-ink-soft hover:bg-orange-soft hover:text-orange-dark"
       }`}
     >
@@ -96,7 +96,8 @@ function ScrollArea({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative mt-4 flex min-h-0 flex-1 gap-2">
-      <div ref={ref} onScroll={measure} onClick={(event) => { if (event.target === event.currentTarget) event.stopPropagation(); }} className="sm-scroll min-h-0 flex-1 overflow-y-auto pr-2">
+      {/* Live, so a hint is read out when it appears. */}
+      <div ref={ref} aria-live="polite" onScroll={measure} onClick={(event) => { if (event.target === event.currentTarget) event.stopPropagation(); }} className="sm-scroll min-h-0 flex-1 overflow-y-auto pr-2">
         {children}
       </div>
       {overflow.scrollable && (
@@ -121,6 +122,18 @@ export default function Flashcard({
   onRate,
   readOnly = false,
 }: FlashcardProps) {
+  const card = useRef<HTMLElement>(null);
+  const front = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+
+  // The hidden side is inert, so focus would be lost when the card turns or a new card replaces this one.
+  // Focus on a control outside the card is left alone.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && !card.current?.contains(active)) return;
+    (flipped ? back : front).current?.focus({ preventScroll: true });
+  }, [flipped]);
+
   const hints = getAdaptiveHints(question);
   const hintsUsed = Math.min(hintLevel, 2);
   // Exam Mode has no hints: students answer unaided.
@@ -137,6 +150,7 @@ export default function Flashcard({
   return (
     <div style={{ perspective: "1600px" }}>
       <article
+        ref={card}
         onClick={onFlip}
         className={`relative cursor-pointer rounded-3xl transition-transform duration-500 ${hasPicture ? "h-[44rem] max-h-[85vh]" : "h-[30rem] max-h-[78vh]"}`}
         style={{
@@ -146,9 +160,13 @@ export default function Flashcard({
       >
         {/* Front */}
         <div
-          className="absolute inset-0 flex h-full flex-col rounded-3xl border-2 border-ink bg-card p-8 shadow-[6px_6px_0_0_var(--color-ink)]"
+          ref={front}
+          role="group"
+          aria-label="Question"
+          tabIndex={-1}
+          inert={flipped}
+          className="absolute inset-0 flex h-full flex-col rounded-3xl border-2 border-ink bg-card p-8 shadow-[6px_6px_0_0_var(--color-ink)] outline-none"
           style={{ backfaceVisibility: "hidden" }}
-          aria-hidden={flipped}
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -220,9 +238,13 @@ export default function Flashcard({
 
         {/* Back */}
         <div
-          className="absolute inset-0 flex h-full flex-col rounded-3xl border-2 border-ink bg-card p-8 shadow-[6px_6px_0_0_var(--color-ink)]"
+          ref={back}
+          role="group"
+          aria-label="Answer"
+          tabIndex={-1}
+          inert={!flipped}
+          className="absolute inset-0 flex h-full flex-col rounded-3xl border-2 border-ink bg-card p-8 shadow-[6px_6px_0_0_var(--color-ink)] outline-none"
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-          aria-hidden={!flipped}
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -237,7 +259,7 @@ export default function Flashcard({
               {markingPoints.map((point, pointIndex) => (
                 <div key={pointIndex} className="flex gap-2">
                   {!isPicture(point) && (
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-moss text-xs font-bold text-white">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-moss text-xs font-bold text-ink">
                       ✓
                     </span>
                   )}
@@ -251,9 +273,9 @@ export default function Flashcard({
             <div className="pt-4">
               {isExam ? (
                 <>
-                  <p className="mb-2 text-xs font-semibold text-ink-soft/70">Did you get it right? Press 1 for correct or 2 for wrong.</p>
+                  <p className="mb-2 text-xs font-semibold text-ink-soft">Did you get it right? Press 1 for correct or 2 for wrong.</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {([["good", "Correct", "bg-moss"], ["again", "Wrong", "bg-orange-dark"]] as const).map(([rating, label, colour], ratingIndex) => (
+                    {([["good", "Correct", "bg-moss"], ["again", "Wrong", "bg-orange"]] as const).map(([rating, label, colour], ratingIndex) => (
                       <button
                         key={rating}
                         type="button"
@@ -261,17 +283,17 @@ export default function Flashcard({
                           event.stopPropagation();
                           onRate(rating, hintsUsed);
                         }}
-                        className={`rounded-xl border-2 border-ink px-3 py-3 text-sm font-bold text-white transition hover:brightness-110 ${colour}`}
+                        className={`rounded-xl border-2 border-ink px-3 py-3 text-sm font-bold text-ink transition hover:brightness-110 ${colour}`}
                       >
                         <span className="block">{label}</span>
-                        <span className="mt-0.5 block text-xs font-semibold opacity-80">{ratingIndex + 1}</span>
+                        <span className="mt-0.5 block text-xs font-semibold">{ratingIndex + 1}</span>
                       </button>
                     ))}
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="mb-2 text-xs font-semibold text-ink-soft/70">How did it go? Press 1–4 or tap a rating.</p>
+                  <p className="mb-2 text-xs font-semibold text-ink-soft">How did it go? Press 1–4 or tap a rating.</p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(["again", "hard", "good", "easy"] as ReviewRating[]).map((rating, ratingIndex) => (
                       <button
@@ -281,10 +303,10 @@ export default function Flashcard({
                           event.stopPropagation();
                           onRate(rating, hintsUsed);
                         }}
-                        className={`rounded-xl border-2 border-ink px-3 py-3 text-sm font-bold text-white transition ${ratingStyles[rating]}`}
+                        className={`rounded-xl border-2 border-ink px-3 py-3 text-sm font-bold text-ink transition ${ratingStyles[rating]}`}
                       >
                         <span className="block">{ratingLabels[rating]}</span>
-                        <span className="mt-0.5 block text-xs font-semibold opacity-80">{ratingIndex + 1}</span>
+                        <span className="mt-0.5 block text-xs font-semibold">{ratingIndex + 1}</span>
                       </button>
                     ))}
                   </div>

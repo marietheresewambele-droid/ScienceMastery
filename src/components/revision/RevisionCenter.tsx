@@ -12,6 +12,7 @@ import { compareQuestions, useQuestionBank } from "@/lib/questionBank";
 import { useActivity } from "@/lib/activity";
 import { useHomeHref } from "@/hooks/useHomeHref";
 import Flashcard, { HINTS_HIDDEN } from "@/components/flashcard/Flashcard";
+import { plainText } from "@/components/flashcard/RichText";
 import type { MasteryQuestion, ReviewRating } from "@/types/questions";
 
 export type Mode = "flashcards" | "exam" | "bookmarks" | "due";
@@ -33,6 +34,9 @@ const labels: Record<Mode, string> = {
   bookmarks: "Bookmarked Review",
   due: "Review due questions",
 };
+
+/** Space already presses, ticks or types in these, so it must not also flip the card. */
+const CONTROLS = "button, input, textarea, select, summary, [role='button'], [contenteditable='true']";
 
 const SUBJECTS = ["biology", "chemistry", "physics"];
 
@@ -231,10 +235,10 @@ export default function RevisionCenter({
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (!session[index] || event.repeat) return;
+      if (!session[index] || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      if (event.code === "Space") {
+      if (event.code === "Space" && !target?.closest?.(CONTROLS)) {
         event.preventDefault();
         setFlipped((value) => (isExam ? true : !value));
       }
@@ -254,6 +258,22 @@ export default function RevisionCenter({
 
   const current = session[index];
   const finished = session.length > 0 && !current;
+  // The last card has gone, so move focus to the results instead of leaving it at the top of the page.
+  const finishedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (finished) finishedHeading.current?.focus();
+  }, [finished]);
+
+  // Read out by screen readers whenever the card turns, a new question appears or the session ends.
+  const announcement = current
+    ? flipped
+      ? `Answer: ${current.question.markingPoints.map(plainText).join(" ")}`
+      : `Question ${index + 1} of ${session.length}: ${plainText(current.question.question)}`
+    : finished
+      ? isExam
+        ? `Exam complete. Final score: ${correct} out of ${session.length}.`
+        : `Session complete. You reviewed ${session.length} card${session.length === 1 ? "" : "s"}.`
+      : "";
   const loadingScopedQuestions = skipSetup && ready && bankQuestions === null && !bankError;
   const showPicker = !session.length && (!skipSetup || (ready && restored && candidates.length === 0 && (bankQuestions !== null || Boolean(bankError))));
   const dueSelected = subjects.reduce((total, subject) => total + (dueBySubject[subject] ?? 0), 0);
@@ -270,6 +290,7 @@ export default function RevisionCenter({
 
   return (
     <main className="min-h-screen bg-cream text-ink">
+      <p className="sr-only" role="status">{announcement}</p>
       <header className="border-b-2 border-ink bg-cream/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5">
           <Link href={homeHref} className="font-display font-bold">
@@ -411,7 +432,7 @@ export default function RevisionCenter({
             {bankQuestions && bankQuestions.length === 0 && !bankError && (
               <p className="mt-3 rounded-xl border-2 border-ink bg-cream-soft p-3 text-sm font-semibold text-ink-soft">No questions have been published yet.</p>
             )}
-            <button onClick={start} disabled={!candidates.length} className="sm-btn mt-4 bg-orange px-6 py-3 text-white disabled:opacity-40">
+            <button onClick={start} disabled={!candidates.length} className="sm-btn mt-4 bg-orange px-6 py-3 text-ink disabled:opacity-40">
               {isExam ? "Start exam" : "Start study session"}
             </button>
             {!candidates.length && bankQuestions && (
@@ -428,7 +449,7 @@ export default function RevisionCenter({
 
         {finished && (
           <section className="sm-panel mt-8 p-10 text-center">
-            <h2 className="font-display text-2xl font-bold">{isExam ? "Exam complete" : "Session complete"}</h2>
+            <h2 ref={finishedHeading} tabIndex={-1} className="font-display text-2xl font-bold outline-none">{isExam ? "Exam complete" : "Session complete"}</h2>
             {isExam && (
               <div className="mt-5">
                 <p className="text-sm font-bold uppercase tracking-widest text-ink-soft">Final score</p>
@@ -440,7 +461,7 @@ export default function RevisionCenter({
             {!isExam && <p className="mt-3 text-ink-soft">You reviewed {session.length} card{session.length === 1 ? "" : "s"}. Your due counts are up to date.</p>}
             <p className="mt-3 text-sm font-bold">{activity.goalMet ? `Daily goal reached: ${activity.today}/${activity.goal} cards today.` : `${activity.today}/${activity.goal} cards today. ${activity.goal - activity.today} more to hit your daily goal.`}{activity.streak > 0 && ` ${activity.streak}-day streak.`}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button onClick={restart} className="sm-btn bg-orange px-6 py-3 text-white">{isExam ? "Retake exam" : "Start another"}</button>
+              <button onClick={restart} className="sm-btn bg-orange px-6 py-3 text-ink">{isExam ? "Retake exam" : "Start another"}</button>
               <Link href="/dashboard" className="sm-btn bg-card px-6 py-3 text-ink">Back to dashboard</Link>
             </div>
           </section>

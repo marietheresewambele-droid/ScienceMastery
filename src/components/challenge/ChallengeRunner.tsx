@@ -2,7 +2,7 @@
 
 /* Client-only localStorage hydration/persistence is intentionally performed after mount. */
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getChallenge, getConnections, getStages } from "@/data/challenges/registry";
 import ConnectionMap from "@/components/challenge/ConnectionMap";
@@ -38,6 +38,16 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
     }
   }, [challengeId]);
 
+  // Each step replaces the button that was pressed, so move focus to the new heading, which screen readers then read out.
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const step = `${phase}:${stageIndex}`;
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    stepHeading.current?.focus();
+  }, [step]);
+
   const madeCount = connections.filter((connection) => selfMarks[connection.id]).length;
 
   useEffect(() => {
@@ -59,7 +69,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
         <p className="text-lg font-bold text-ink-soft">Challenge not found.</p>
-        <Link href="/challenge-me" className="sm-btn mt-4 inline-flex bg-orange px-5 py-3 text-white">
+        <Link href="/challenge-me" className="sm-btn mt-4 inline-flex bg-orange px-5 py-3 text-ink">
           Back to Challenge Me
         </Link>
       </main>
@@ -126,7 +136,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
           <span className="rounded-md border-2 border-ink bg-card px-3 py-1 text-xs font-bold text-ink-soft">{challenge.paper}</span>
           <span className="rounded-md border-2 border-ink bg-orange-soft px-3 py-1 text-xs font-bold text-orange-dark">Grades {challenge.gradeDemand}</span>
         </div>
-        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">{challenge.title}</h1>
+        <h1 ref={phase === "intro" ? stepHeading : undefined} tabIndex={-1} className="mt-4 font-display text-3xl font-bold tracking-tight outline-none sm:text-4xl">{challenge.title}</h1>
 
         {phase === "intro" && (
           <section className="sm-panel mt-8 p-6 sm:p-8">
@@ -139,7 +149,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
             </div>
             <button
               onClick={() => setPhase("stage")}
-              className="sm-btn mt-6 bg-orange px-6 py-3 text-white"
+              className="sm-btn mt-6 bg-orange px-6 py-3 text-ink"
             >
               Start challenge
             </button>
@@ -154,39 +164,42 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
             </div>
             <article className="sm-panel p-6 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-widest text-orange-dark">Prompt</p>
-              <h2 className="mt-3 font-display text-xl font-semibold leading-8">{currentStage.prompt}</h2>
+              <h2 ref={stepHeading} tabIndex={-1} className="mt-3 font-display text-xl font-semibold leading-8 outline-none">{currentStage.prompt}</h2>
 
               <textarea
                 value={answers[currentStage.id] ?? ""}
                 onChange={(event) => setAnswers((prev) => ({ ...prev, [currentStage.id]: event.target.value }))}
                 rows={4}
+                aria-label="Your reasoning"
                 placeholder="Write your reasoning here…"
                 className="mt-5 w-full rounded-xl border-2 border-ink bg-card p-4 text-ink focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange"
               />
 
-              {hintLevel >= 1 && (
-                <p className="mt-3 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink">
-                  <span className="font-bold">Hint 1: </span>{currentStage.hint1}
-                </p>
-              )}
-              {hintLevel >= 2 && (
-                <p className="mt-3 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink">
-                  <span className="font-bold">Hint 2: </span>{currentStage.hint2}
-                </p>
-              )}
+              <div aria-live="polite">
+                {hintLevel >= 1 && (
+                  <p className="mt-3 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink">
+                    <span className="font-bold">Hint 1: </span>{currentStage.hint1}
+                  </p>
+                )}
+                {hintLevel >= 2 && (
+                  <p className="mt-3 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink">
+                    <span className="font-bold">Hint 2: </span>{currentStage.hint2}
+                  </p>
+                )}
 
-              {revealedModel && (
-                <div className="mt-4 space-y-3">
-                  <div className="rounded-xl border-2 border-ink bg-moss-soft p-4">
-                    <p className="text-xs font-bold uppercase tracking-widest text-moss-dark">Model response</p>
-                    <p className="mt-2 leading-6 text-ink">{currentStage.modelResponse}</p>
+                {revealedModel && (
+                  <div className="mt-4 space-y-3">
+                    <div className="rounded-xl border-2 border-ink bg-moss-soft p-4">
+                      <p className="text-xs font-bold uppercase tracking-widest text-moss-dark">Model response</p>
+                      <p className="mt-2 leading-6 text-ink">{currentStage.modelResponse}</p>
+                    </div>
+                    <div className="rounded-xl border-2 border-ink bg-cream-soft p-4">
+                      <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Common misconception</p>
+                      <p className="mt-2 text-sm leading-6 text-ink-soft">{currentStage.misconception}</p>
+                    </div>
                   </div>
-                  <div className="rounded-xl border-2 border-ink bg-cream-soft p-4">
-                    <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Common misconception</p>
-                    <p className="mt-2 text-sm leading-6 text-ink-soft">{currentStage.misconception}</p>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 {!revealedModel && hintLevel < 1 && (
@@ -205,7 +218,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
                   </button>
                 )}
                 {revealedModel && (
-                  <button onClick={goNextStage} className="sm-btn bg-orange px-6 py-3 text-white">
+                  <button onClick={goNextStage} className="sm-btn bg-orange px-6 py-3 text-ink">
                     {isLastStage ? "Continue to final question →" : "Next stage →"}
                   </button>
                 )}
@@ -217,7 +230,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
         {phase === "final" && (
           <section className="sm-panel mt-8 p-6 sm:p-8">
             <p className="text-xs font-bold uppercase tracking-widest text-orange-dark">Final big-picture question</p>
-            <h2 className="mt-3 font-display text-xl font-semibold leading-8">{challenge.finalPrompt}</h2>
+            <h2 ref={stepHeading} tabIndex={-1} className="mt-3 font-display text-xl font-semibold leading-8 outline-none">{challenge.finalPrompt}</h2>
             <p className="mt-3 text-sm text-ink-soft">
               Answer from memory. There is no checklist here — connect the ideas yourself, the way you would in an exam.
             </p>
@@ -225,13 +238,14 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
               value={finalAnswer}
               onChange={(event) => setFinalAnswer(event.target.value)}
               rows={10}
+              aria-label="Your full explanation"
               placeholder="Write your full explanation here…"
               className="mt-5 w-full rounded-xl border-2 border-ink bg-card p-4 text-ink focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange"
             />
             <button
               onClick={() => setPhase("reveal")}
               disabled={!finalAnswer.trim()}
-              className="sm-btn mt-5 bg-orange px-6 py-3 text-white disabled:opacity-40"
+              className="sm-btn mt-5 bg-orange px-6 py-3 text-ink disabled:opacity-40"
             >
               Submit final answer &amp; reveal connection map
             </button>
@@ -241,7 +255,7 @@ export default function ChallengeRunner({ challengeId }: { challengeId: string }
         {phase === "reveal" && (
           <section className="mt-8 space-y-6">
             <article className="sm-panel p-6 sm:p-8">
-              <p className="text-xs font-bold uppercase tracking-widest text-orange-dark">Your final answer</p>
+              <h2 ref={stepHeading} tabIndex={-1} className="font-sans text-xs font-bold uppercase tracking-widest text-orange-dark outline-none">Your final answer</h2>
               <p className="mt-3 whitespace-pre-wrap leading-7 text-ink">{finalAnswer}</p>
               <div className="mt-5 rounded-2xl border-2 border-ink bg-moss-soft p-5">
                 <p className="text-xs font-bold uppercase tracking-widest text-moss-dark">Final model answer</p>

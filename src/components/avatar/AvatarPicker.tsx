@@ -67,7 +67,7 @@ export default function AvatarPicker({ current, onClose }: { current: AvatarChoi
 
           <div className="flex flex-wrap justify-end gap-3 pb-1 pr-1">
             <button type="button" onClick={close} className="sm-btn cursor-pointer bg-card px-5 py-2.5 text-sm text-ink">Cancel</button>
-            <button type="submit" className="sm-btn cursor-pointer bg-orange px-5 py-2.5 text-sm text-white">Save avatar</button>
+            <button type="submit" className="sm-btn cursor-pointer bg-orange px-5 py-2.5 text-sm text-ink">Save avatar</button>
           </div>
         </div>
       </form>

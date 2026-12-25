@@ -117,7 +117,7 @@ export default function SubjectPage({ subject }: { subject: Subject }) {
             </>}
           </div>
           {!saved && <p className="mt-3 max-w-md text-sm text-ink-soft">Add this course to your dashboard to practise only its questions.</p>}
-          <Link href={`/practice?mode=flashcards&subject=${subject}`} className="sm-btn mt-6 bg-orange px-6 py-3 text-white">Study multiple subtopics →</Link>
+          <Link href={`/practice?mode=flashcards&subject=${subject}`} className="sm-btn mt-6 bg-orange px-6 py-3 text-ink">Study multiple subtopics →</Link>
         </Hero>
 
         {error && <p role="alert" className="mt-8 rounded-xl border-2 border-ink bg-orange-soft p-4 text-sm font-semibold text-orange-dark">The questions could not be loaded ({error}). Please refresh to try again.</p>}
@@ -146,7 +146,7 @@ export default function SubjectPage({ subject }: { subject: Subject }) {
                         <Bar value={pct(done, own?.length ?? 0)} tone={style.bar} label={`${topic.title} progress`} />
                       </div>
                       <div className="mt-5 grid grid-cols-2 gap-3">
-                        <Link href={`/practice?mode=flashcards&${query}`} aria-label={`Practise ${topic.title}`} className={`sm-btn px-4 py-2 text-sm text-white ${style.bar}`}>Practice</Link>
+                        <Link href={`/practice?mode=flashcards&${query}`} aria-label={`Practise ${topic.title}`} className={`sm-btn px-4 py-2 text-sm text-ink ${style.bar}`}>Practice</Link>
                         <Link href={`/practice?mode=exam&${query}`} aria-label={`Exam mode for ${topic.title}`} className="sm-btn bg-card px-4 py-2 text-sm text-ink">Exam</Link>
                       </div>
                     </>}
