@@ -5,12 +5,12 @@ import { CONTACT_EMAIL, LEGAL_LAST_UPDATED } from "@/lib/legal";
 export const legalLinkClass = "font-bold text-orange-dark underline underline-offset-2 hover:text-ink";
 
 /** Shared frame for the privacy, cookies, terms and contact pages. */
-export function LegalPage({ title, intro, dated = true, children }: { title: string; intro: ReactNode; dated?: boolean; children: ReactNode }) {
+export function LegalPage({ title, intro, dated = true, updated = LEGAL_LAST_UPDATED, children }: { title: string; intro: ReactNode; dated?: boolean; updated?: string; children: ReactNode }) {
   return <>
     <SiteHeader />
     <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10 sm:py-14">
       <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
-      {dated && <p className="mt-3 text-sm font-bold text-ink-soft">Last updated: {LEGAL_LAST_UPDATED}</p>}
+      {dated && <p className="mt-3 text-sm font-bold text-ink-soft">Last updated: {updated}</p>}
       <p className="mt-6 text-lg leading-8 text-ink-soft">{intro}</p>
       {children}
     </main>
