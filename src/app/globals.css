@@ -4,17 +4,23 @@
   /* BrainSoma "field notebook" palette — warm cream base, terracotta,
      goldenrod and teal accents, thick ink borders. Inspired by the
      hand-illustrated science explainer reference deck. */
-  --background: #f4efe2;
+  --cream: #f4efe2;
+  --cream-soft: #ece4d0;
+  --card: #fbf8f0;
+  --background: var(--cream);
   --foreground: #201a13;
 }
+
+/* Styles that only apply in the dyslexia-friendly view, e.g. dyslexia:grid-cols-1. */
+@custom-variant dyslexia (html[data-dyslexia-view="on"] &);
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --color-cream: #f4efe2;
-  --color-cream-soft: #ece4d0;
-  --color-card: #fbf8f0;
+  --color-cream: var(--cream);
+  --color-cream-soft: var(--cream-soft);
+  --color-card: var(--card);
   --color-ink: #201a13;
   --color-ink-soft: #4a4033;
 
@@ -148,4 +154,79 @@ h1, h2, h3, h4,
 @keyframes sm-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
+}
+
+/* Dyslexia-friendly view, switched on by the attribute lib/readingView.ts sets on <html>.
+   Spacing and container sizes stay the same, so larger text also gives shorter lines. */
+html[data-dyslexia-view="on"] {
+  --font-nunito: var(--font-lexend);
+  --font-fredoka: var(--font-lexend);
+
+  --cream: #f7edd5;
+  --cream-soft: #efe2c3;
+  --card: #fbf4e2;
+
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1.0625rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.1875rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.3125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.5;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.5;
+  --leading-tight: 1.4;
+  --leading-snug: 1.5;
+}
+
+html[data-dyslexia-view="on"] body {
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+/* Set on every element because em spacing is inherited as a fixed length. */
+html[data-dyslexia-view="on"] body :not(svg, svg *) {
+  letter-spacing: 0.03em;
+  word-spacing: 0.14em;
+}
+
+/* Fixed line heights (leading-6 and so on) are too tight for the larger text. */
+html[data-dyslexia-view="on"] :is([class*="leading-5"], [class*="leading-6"], [class*="leading-7"], [class*="leading-8"], [class*="leading-9"]) {
+  line-height: 1.6;
+}
+
+/* Capitals hide the shape of words. */
+html[data-dyslexia-view="on"] .uppercase {
+  text-transform: none;
+}
+
+html[data-dyslexia-view="on"] :is(.text-\[10px\], .text-\[11px\]) {
+  font-size: 0.8125rem;
+}
+html[data-dyslexia-view="on"] .text-\[15px\] {
+  font-size: var(--text-base);
+}
+
+/* Let larger text wrap instead of being cut off. */
+html[data-dyslexia-view="on"] :is(.truncate, .whitespace-nowrap) {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* Softens the white behind question diagrams. */
+html[data-dyslexia-view="on"] img.bg-white {
+  mix-blend-mode: multiply;
+}
+
+@layer base {
+  /* About 65 characters a line. In the base layer so a component's own width still wins. */
+  html[data-dyslexia-view="on"] :is(p, .sm-measure) {
+    max-width: 60ch;
+  }
+  html[data-dyslexia-view="on"] .text-center p {
+    margin-inline: auto;
+  }
 }

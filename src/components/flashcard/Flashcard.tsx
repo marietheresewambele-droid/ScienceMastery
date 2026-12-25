@@ -84,6 +84,8 @@ function ScrollArea({ children }: { children: React.ReactNode }) {
     if (!element || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    // The content grows when a diagram loads or the text size changes.
+    for (const child of element.children) observer.observe(child);
     return () => observer.disconnect();
   }, [measure, children]);
 
@@ -138,7 +140,7 @@ export default function Flashcard({
     <div style={{ perspective: "1600px" }}>
       <article
         onClick={onFlip}
-        className={`relative cursor-pointer rounded-3xl transition-transform duration-500 ${hasPicture ? "h-[44rem] max-h-[85vh]" : "h-[30rem] max-h-[78vh]"}`}
+        className={`relative cursor-pointer rounded-3xl transition-transform duration-500 ${hasPicture ? "h-[44rem] max-h-[85vh]" : "h-[30rem] max-h-[78vh] dyslexia:h-[36rem] dyslexia:max-h-[85vh]"}`}
         style={{
           transformStyle: "preserve-3d",
           transform: flipped ? "rotateY(180deg)" : "none",
@@ -185,11 +187,11 @@ export default function Flashcard({
           </div>
 
           <ScrollArea>
-            <h2 className={`font-display font-bold text-ink ${hasPicture ? "text-lg leading-7" : "text-2xl leading-9"}`}><RichText text={question.question} /></h2>
+            <h2 className={`sm-measure font-display font-bold text-ink ${hasPicture ? "text-lg leading-7" : "text-2xl leading-9"}`}><RichText text={question.question} /></h2>
             {hintVisible && (
               <div
                 onClick={(event) => event.stopPropagation()}
-                className="mt-4 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink"
+                className="sm-measure mt-4 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink"
               >
                 <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Hint {hintLevel} of 2</p>
                 <div className="mt-2 space-y-2">
@@ -233,7 +235,7 @@ export default function Flashcard({
           </div>
 
           <ScrollArea>
-            <div className="space-y-3 text-[15px] leading-6 text-ink">
+            <div className="sm-measure space-y-3 text-[15px] leading-6 text-ink">
               {markingPoints.map((point, pointIndex) => (
                 <div key={pointIndex} className="flex gap-2">
                   {!isPicture(point) && (

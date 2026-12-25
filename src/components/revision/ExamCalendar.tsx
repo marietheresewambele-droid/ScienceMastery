@@ -105,7 +105,7 @@ export default function ExamCalendar() {
       </div>
       <p className="mt-2 text-sm text-ink-soft">Add your exam dates to see a countdown and stay on track.</p>
 
-      <form onSubmit={addExam} className="mt-5 grid gap-3 sm:grid-cols-[9rem_1fr_10rem_auto]">
+      <form onSubmit={addExam} className="mt-5 grid gap-3 sm:grid-cols-[9rem_1fr_10rem_auto] dyslexia:sm:grid-cols-[10rem_1fr_12rem_auto]">
         <select
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
