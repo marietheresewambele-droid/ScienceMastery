@@ -13,6 +13,11 @@ export function splitRichText(text: string): { type: "text" | "image"; value: st
   return parts;
 }
 
+/** The same text for a screen reader announcement, with each picture replaced by its description. */
+export function plainText(text: string): string {
+  return splitRichText(text).map((part) => (part.type === "image" ? ` ${part.alt || "Question diagram"}. ` : part.value)).join("").replace(/\s+/g, " ").trim();
+}
+
 export default function RichText({ text, className = "" }: { text: string; className?: string }) {
   return (
     <span className={className}>

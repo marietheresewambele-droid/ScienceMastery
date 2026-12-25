@@ -568,7 +568,7 @@ function ManageQuestionsView() {
           <div className="flex flex-wrap gap-3">
             <Link href="/admin/questions/upload" className="sm-btn bg-card px-5 py-3 text-ink">Import Excel</Link>
             <button onClick={openFilteredDeck} disabled={!data?.rows.length} className="sm-btn bg-card px-5 py-3 text-ink disabled:opacity-40">Preview flashcards</button>
-            <button onClick={startNew} className="sm-btn bg-orange px-5 py-3 text-white">Add question</button>
+            <button onClick={startNew} className="sm-btn bg-orange px-5 py-3 text-ink">Add question</button>
           </div>
         </div>
 
@@ -688,7 +688,7 @@ function ManageQuestionsView() {
                 {(bulkTopic?.subtopics ?? []).map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </label>
-            <button onClick={() => void applyBulk()} disabled={!Object.values(bulk).some(Boolean)} className="sm-btn bg-orange px-5 py-2 text-sm text-white disabled:opacity-40">Apply to {bulkCount}</button>
+            <button onClick={() => void applyBulk()} disabled={!Object.values(bulk).some(Boolean)} className="sm-btn bg-orange px-5 py-2 text-sm text-ink disabled:opacity-40">Apply to {bulkCount}</button>
             <button onClick={() => { setSelected(new Map()); setAllMatching(false); }} className="rounded-xl border-2 border-ink bg-card px-4 py-2 text-sm font-bold">Clear selection</button>
           </div>
           {!bulkTopic && <p className="mt-2 text-xs font-semibold text-ink-soft">Subtopic can be changed only when every selected question is in the same unit (pick a Unit filter to move a whole unit).</p>}
@@ -796,7 +796,7 @@ function ManageQuestionsView() {
               <button onClick={() => stepPreview(1)} disabled={previewIndex >= previewRows.length - 1} className="rounded-xl border-2 border-ink bg-card px-4 py-2 text-sm font-bold disabled:opacity-40">Next →</button>
               <span className="mx-1 hidden h-6 border-l-2 border-ink/20 sm:block" />
               <button onClick={() => { setSaveError(""); setEditorMode("edit"); setEditor(formFromRecord(previewRow)); }} className="rounded-xl border-2 border-ink bg-yellow px-4 py-2 text-sm font-bold">Edit this card</button>
-              <button onClick={() => void toggleActive(previewRow)} className="rounded-xl border-2 border-ink bg-orange px-4 py-2 text-sm font-bold text-white">{previewRow.active ? "Unpublish (make draft)" : "Publish"}</button>
+              <button onClick={() => void toggleActive(previewRow)} className="rounded-xl border-2 border-ink bg-orange px-4 py-2 text-sm font-bold text-ink">{previewRow.active ? "Unpublish (make draft)" : "Publish"}</button>
               <button onClick={() => askDelete(previewRow)} className="rounded-xl border-2 border-ink bg-card px-4 py-2 text-sm font-bold text-orange-dark hover:bg-orange-soft">Delete card</button>
             </div>
             {actionError && <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm font-semibold text-orange-dark">{actionError}</p>}
@@ -813,7 +813,7 @@ function ManageQuestionsView() {
             </div>
             {deleteError && <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm font-semibold text-orange-dark">{deleteError}</p>}
             <div className="mt-5 flex flex-wrap gap-3">
-              <button onClick={() => void deleteQuestion(deleteTarget)} disabled={deleting} className="sm-btn bg-orange px-5 py-2.5 text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete flashcard"}</button>
+              <button onClick={() => void deleteQuestion(deleteTarget)} disabled={deleting} className="sm-btn bg-orange px-5 py-2.5 text-ink disabled:opacity-40">{deleting ? "Deleting…" : "Delete flashcard"}</button>
               <button onClick={() => setDeleteTarget(null)} disabled={deleting} className="rounded-xl border-2 border-ink bg-card px-5 py-2.5 font-bold disabled:opacity-40">Cancel</button>
             </div>
           </section>
@@ -912,7 +912,7 @@ function ManageQuestionsView() {
             </div>
             {saveError && <p role="alert" className="mt-4 rounded-xl border-2 border-ink bg-orange-soft p-3 text-sm text-orange-dark">{saveError}</p>}
             <div className="mt-5 flex flex-wrap gap-3">
-              <button onClick={() => void saveQuestion()} disabled={saving} className="sm-btn bg-orange px-5 py-2.5 text-white disabled:opacity-40">{saving ? "Saving…" : editingExisting ? "Save changes" : "Add as draft"}</button>
+              <button onClick={() => void saveQuestion()} disabled={saving} className="sm-btn bg-orange px-5 py-2.5 text-ink disabled:opacity-40">{saving ? "Saving…" : editingExisting ? "Save changes" : "Add as draft"}</button>
               <button onClick={() => setEditor(null)} className="rounded-xl border-2 border-ink bg-card px-5 py-2.5 font-bold">Cancel</button>
             </div>
           </section>

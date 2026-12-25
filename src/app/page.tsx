@@ -60,7 +60,7 @@ const ExamArt = <div className="relative">
   <div className="sm-panel relative p-7">
     <div className="flex gap-2"><span className="rounded-md border-2 border-ink bg-moss-soft px-3 py-1 text-xs font-bold text-moss-dark">Biology</span><span className="sm-tag px-3 py-1 text-xs">6 marks</span></div>
     <h3 className="mt-5 font-display text-xl font-semibold leading-8">Explain how vaccination gives an individual immunity.</h3>
-    <div className="mt-5 space-y-3 text-sm leading-6 text-ink-soft"><p>✓ A vaccine contains dead or inactive pathogen material, or antigens.</p><p>✓ Antigens stimulate lymphocytes to produce specific antibodies.</p><p className="text-ink-soft/60">□ Memory cells remain…</p></div>
+    <div className="mt-5 space-y-3 text-sm leading-6 text-ink-soft"><p>✓ A vaccine contains dead or inactive pathogen material, or antigens.</p><p>✓ Antigens stimulate lymphocytes to produce specific antibodies.</p><p className="text-ink-soft">□ Memory cells remain…</p></div>
   </div>
 </div>;
 
@@ -90,10 +90,10 @@ export default function Home() {
           <Image src="/brainsoma-logo.png" alt="BrainSoma brain logo" width={480} height={480} priority className="h-auto w-full" />
         </div>
         <div className="text-center lg:text-left">
-          <h1 className="font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl xl:text-6xl">The free, smart way to master <span className="text-orange">GCSE Science.</span></h1>
+          <h1 className="font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl xl:text-6xl">The free, smart way to master <span className="text-orange-dark">GCSE Science.</span></h1>
           <p className="mx-auto mt-6 max-w-md text-lg leading-8 text-ink-soft lg:mx-0">Biology, Chemistry and Physics for AQA, with exam-style questions that come back right when you need them.</p>
           <div className="mx-auto mt-9 flex max-w-sm flex-col gap-3 lg:mx-0">
-            <Link href="/signup" className="sm-btn bg-orange px-6 py-4 text-lg text-white">Get started</Link>
+            <Link href="/signup" className="sm-btn bg-orange px-6 py-4 text-lg text-ink">Get started</Link>
             <Link href="/login" className="sm-btn bg-card px-6 py-4 text-lg text-ink">I already have an account</Link>
           </div>
         </div>
@@ -122,7 +122,7 @@ export default function Home() {
             ["2", "Answer from memory", "Write your answer first, then reveal the marking points and rate how you did.", "var(--color-teal)"],
             ["3", "Come back to review", "BrainSoma schedules each question to return just before you would forget it.", "var(--color-orange)"],
           ].map(([n, title, copy, colour], i) => <Reveal key={n} delay={i * 120} className="text-center">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink font-display text-2xl font-bold text-white shadow-[3px_3px_0_0_var(--color-ink)]" style={{ backgroundColor: colour }}>{n}</span>
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink font-display text-2xl font-bold text-ink shadow-[3px_3px_0_0_var(--color-ink)]" style={{ backgroundColor: colour }}>{n}</span>
             <h3 className="mt-5 font-display text-2xl font-bold">{title}</h3>
             <p className="mx-auto mt-3 max-w-xs leading-7 text-ink-soft">{copy}</p>
           </Reveal>)}

@@ -78,15 +78,17 @@ export default function ConnectionMap({ connections, selfMarks, onMark }: Connec
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    aria-pressed={mark === true}
                     onClick={() => onMark(connection.id, true)}
                     className={`rounded-lg border-2 border-ink px-3 py-1.5 text-xs font-bold transition ${
-                      mark === true ? "bg-moss text-white" : "bg-card text-ink-soft hover:bg-moss-soft"
+                      mark === true ? "bg-moss text-ink" : "bg-card text-ink-soft hover:bg-moss-soft"
                     }`}
                   >
                     I made this link
                   </button>
                   <button
                     type="button"
+                    aria-pressed={mark === false}
                     onClick={() => onMark(connection.id, false)}
                     className={`rounded-lg border-2 border-ink px-3 py-1.5 text-xs font-bold transition ${
                       mark === false ? "bg-orange-dark text-white" : "bg-card text-ink-soft hover:bg-orange-soft"

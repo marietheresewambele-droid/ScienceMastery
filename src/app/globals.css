@@ -19,7 +19,8 @@
   --color-ink-soft: #4a4033;
 
   --color-orange: #e2643c;
-  --color-orange-dark: #c04e2c;
+  /* The -dark shades are used for text, so they keep a 4.5:1 contrast on every pale background. */
+  --color-orange-dark: #a84223;
   --color-orange-soft: #f7ddcd;
 
   --color-yellow: #f0c43d;
@@ -31,7 +32,7 @@
   --color-teal-soft: #d7ebee;
 
   --color-moss: #8a9a4e;
-  --color-moss-dark: #6c7a3a;
+  --color-moss-dark: #596630;
   --color-moss-soft: #e6ecd0;
 
   --color-brown: #8b5e3c;

@@ -42,9 +42,9 @@ export function TopicPage({ subject, slug }: TopicPageProps) {
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-soft">
             <li><Link href="/courses" className="hover:text-orange-dark">Courses</Link></li>
-            <li aria-hidden="true" className="text-ink-soft/50">/</li>
+            <li aria-hidden="true" className="text-ink-soft">/</li>
             <li><Link href={`/${subject}`} className="hover:text-orange-dark">{SUBJECT_NAMES[subject]}</Link></li>
-            <li aria-hidden="true" className="text-ink-soft/50">/</li>
+            <li aria-hidden="true" className="text-ink-soft">/</li>
             <li aria-current="page" className="text-ink">{topic.title}</li>
           </ol>
         </nav>
@@ -66,7 +66,7 @@ export function TopicPage({ subject, slug }: TopicPageProps) {
           <h1 className="mt-1 font-display text-3xl font-bold leading-tight sm:text-5xl">{topic.title}</h1>
           <p className="mt-4 max-w-xl text-base text-ink-soft">{topic.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={`/practice?mode=flashcards&${query}`} className="sm-btn bg-orange px-6 py-3 text-white">Practise whole topic →</Link>
+            <Link href={`/practice?mode=flashcards&${query}`} className="sm-btn bg-orange px-6 py-3 text-ink">Practise whole topic →</Link>
             <Link href={`/practice?mode=exam&${query}`} className="sm-btn bg-card px-6 py-3 text-ink">Exam mode</Link>
             <Link href={`/practice?mode=bookmarks&${query}`} className="px-2 py-2 text-sm font-bold text-ink-soft hover:text-ink hover:underline">Bookmarked cards</Link>
           </div>
