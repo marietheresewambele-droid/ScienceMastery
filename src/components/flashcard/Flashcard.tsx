@@ -96,7 +96,8 @@ function ScrollArea({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative mt-4 flex min-h-0 flex-1 gap-2">
-      <div ref={ref} onScroll={measure} onClick={(event) => { if (event.target === event.currentTarget) event.stopPropagation(); }} className="sm-scroll min-h-0 flex-1 overflow-y-auto pr-2">
+      {/* Live, so a hint is read out when it appears. */}
+      <div ref={ref} aria-live="polite" onScroll={measure} onClick={(event) => { if (event.target === event.currentTarget) event.stopPropagation(); }} className="sm-scroll min-h-0 flex-1 overflow-y-auto pr-2">
         {children}
       </div>
       {overflow.scrollable && (
@@ -203,22 +204,20 @@ export default function Flashcard({
 
           <ScrollArea>
             <h2 className={`font-display font-bold text-ink ${hasPicture ? "text-lg leading-7" : "text-2xl leading-9"}`}><RichText text={question.question} /></h2>
-            <div aria-live="polite">
-              {hintVisible && (
-                <div
-                  onClick={(event) => event.stopPropagation()}
-                  className="mt-4 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink"
-                >
-                  <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Hint {hintLevel} of 2</p>
-                  <div className="mt-2 space-y-2">
-                    <p className="whitespace-pre-line">{activeHint}</p>
-                  </div>
-                  <p className="mt-2 text-xs font-semibold text-ink-soft">
-                    {hintLevel < 2 ? "Tap the lightbulb again for more support." : "Tap the lightbulb again to hide the hint."}
-                  </p>
+            {hintVisible && (
+              <div
+                onClick={(event) => event.stopPropagation()}
+                className="mt-4 rounded-xl border-2 border-ink bg-yellow-soft p-4 text-sm leading-6 text-ink"
+              >
+                <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Hint {hintLevel} of 2</p>
+                <div className="mt-2 space-y-2">
+                  <p className="whitespace-pre-line">{activeHint}</p>
                 </div>
-              )}
-            </div>
+                <p className="mt-2 text-xs font-semibold text-ink-soft">
+                  {hintLevel < 2 ? "Tap the lightbulb again for more support." : "Tap the lightbulb again to hide the hint."}
+                </p>
+              </div>
+            )}
           </ScrollArea>
 
           <div className="pt-5">
