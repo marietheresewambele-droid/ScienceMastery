@@ -21,7 +21,7 @@ const reviews = [
 
 /** One full-height scroll section: big heading and short copy on one side, a picture on the other. */
 function Feature({ id, eyebrow, title, children, art, flip = false, tint = false }: { id?: string; eyebrow: string; title: string; children: ReactNode; art: ReactNode; flip?: boolean; tint?: boolean }) {
-  return <section id={id} className={`flex min-h-[80vh] items-center py-20 ${tint ? "bg-cream-soft" : ""}`}>
+  return <section id={id} className={`flex min-h-[80vh] items-center overflow-x-clip py-20 ${tint ? "bg-cream-soft" : ""}`}>
     <div className={`mx-auto grid w-full max-w-6xl items-center gap-12 px-6 md:gap-20 lg:grid-cols-2`}>
       <Reveal className={flip ? "lg:order-2" : ""}>
         <p className="text-sm font-bold uppercase tracking-widest text-orange-dark">{eyebrow}</p>
@@ -75,7 +75,7 @@ const ProgressArt = <div className="sm-panel space-y-5 p-7">
 export default function Home() {
   return <main className="min-h-screen bg-cream text-ink">
     <header className="sticky top-0 z-50 bg-cream/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 dyslexia:h-auto dyslexia:min-h-16 dyslexia:flex-wrap dyslexia:gap-x-4 dyslexia:py-2">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/brainsoma-logo.png" alt="" width={36} height={36} priority />
           <span className="font-display text-2xl font-bold tracking-tight">Brain<span className="text-orange">Soma</span></span>
@@ -99,7 +99,7 @@ export default function Home() {
         </div>
       </div>
       <nav aria-label="Subjects" className="border-t-2 border-cream-soft">
-        <div className="mx-auto flex max-w-6xl items-center justify-center gap-8 px-6 py-5 text-sm font-bold uppercase tracking-widest text-ink-soft sm:gap-16">
+        <div className="mx-auto flex max-w-6xl items-center justify-center gap-8 px-6 py-5 dyslexia:max-sm:gap-4 text-sm font-bold uppercase tracking-widest text-ink-soft sm:gap-16">
           {subjects.map((subject) => <Link key={subject.name} href={subject.route} className="flex items-center gap-2 hover:text-ink"><span className="h-3 w-3 rounded-full" style={{ backgroundColor: subject.colour }} />{subject.name}</Link>)}
         </div>
       </nav>

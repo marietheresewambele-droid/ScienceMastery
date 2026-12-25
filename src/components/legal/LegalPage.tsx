@@ -25,7 +25,7 @@ export function LegalSection({ title, children }: { title: string; children: Rea
 }
 
 export function LegalList({ items }: { items: ReactNode[] }) {
-  return <ul className="list-disc space-y-2 pl-6 marker:text-orange">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
+  return <ul className="sm-measure list-disc space-y-2 pl-6 marker:text-orange">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
 }
 
 /** A table on wide screens that stacks into labelled cards on phones. */

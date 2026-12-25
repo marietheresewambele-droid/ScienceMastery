@@ -12,6 +12,7 @@ import { LineIcon } from "@/components/revision/AchievementBadge";
 import ExamCalendar from "@/components/revision/ExamCalendar";
 import StreakCard from "@/components/revision/StreakCard";
 import { Bar, Ring, pct } from "@/components/shared/Progress";
+import ReadingViewSwitch from "@/components/shared/ReadingViewSwitch";
 import SiteHeader from "@/components/shared/SiteHeader";
 import { useActivity } from "@/lib/activity";
 import { SUBJECT_NAMES, addCourse, courseLabel, removeCourse, useCourses, type Course } from "@/lib/courses";
@@ -163,7 +164,7 @@ export default function Dashboard() {
                 <Link href="/courses" className="sm-btn bg-card px-6 py-3 text-ink">Browse topics</Link>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 dyslexia:max-sm:grid-cols-1">
               {stats.map((stat) => (
                 <div key={stat.label} className="sm-panel-sm flex items-center gap-3 bg-card p-4">
                   <span className={`flex h-11 min-w-11 items-center justify-center rounded-xl border-2 border-ink px-2 font-display text-lg font-bold ${stat.tone}`}>{stat.value}</span>
@@ -340,6 +341,14 @@ export default function Dashboard() {
 
         <section className="mt-8">
           <ExamCalendar />
+        </section>
+
+        <section className="sm-panel mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-6" aria-labelledby="reading-settings">
+          <div>
+            <h2 id="reading-settings" className="font-display text-xl font-bold">Reading settings</h2>
+            <p className="mt-1 text-sm text-ink-soft">Larger, clearer text with more space on a soft cream background. We remember your choice on this device.</p>
+          </div>
+          <ReadingViewSwitch />
         </section>
       </div>
     </main>
