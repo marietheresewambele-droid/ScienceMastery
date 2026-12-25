@@ -125,7 +125,8 @@ export default function Flashcard({
 }: FlashcardProps) {
   const hints = getAdaptiveHints(question);
   const hintsUsed = Math.min(hintLevel, 2);
-  const hintVisible = hintLevel === 1 || hintLevel === 2;
+  // Exam Mode has no hints: students answer unaided.
+  const hintVisible = !isExam && (hintLevel === 1 || hintLevel === 2);
   const activeHint = hints[Math.min(Math.max(hintLevel - 1, 0), hints.length - 1)] ?? hints[0] ?? "";
 
   const markingPoints = question.markingPoints.flatMap((point) =>
@@ -158,26 +159,28 @@ export default function Flashcard({
             </div>
             {!readOnly && (
               <div className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  aria-label={hintLevel >= HINTS_HIDDEN ? "Hints used" : hintLevel === 2 ? "Hide hint" : `Show hint ${hintLevel + 1}`}
-                  aria-pressed={hintVisible}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onHintLevelChange(Math.min(HINTS_HIDDEN, hintLevel + 1));
-                    release(event);
-                  }}
-                  disabled={hintLevel >= HINTS_HIDDEN}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition disabled:opacity-40 ${
-                    hintVisible ? "border-ink bg-yellow-soft text-ink" : "border-ink bg-card text-ink-soft hover:bg-yellow-soft"
-                  }`}
-                >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 18h6" />
-                    <path d="M10 22h4" />
-                    <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" />
-                  </svg>
-                </button>
+                {!isExam && (
+                  <button
+                    type="button"
+                    aria-label={hintLevel >= HINTS_HIDDEN ? "Hints used" : hintLevel === 2 ? "Hide hint" : `Show hint ${hintLevel + 1}`}
+                    aria-pressed={hintVisible}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onHintLevelChange(Math.min(HINTS_HIDDEN, hintLevel + 1));
+                      release(event);
+                    }}
+                    disabled={hintLevel >= HINTS_HIDDEN}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition disabled:opacity-40 ${
+                      hintVisible ? "border-ink bg-yellow-soft text-ink" : "border-ink bg-card text-ink-soft hover:bg-yellow-soft"
+                    }`}
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 18h6" />
+                      <path d="M10 22h4" />
+                      <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" />
+                    </svg>
+                  </button>
+                )}
                 <BookmarkButton bookmarked={bookmarked} onToggle={onToggleBookmark} />
               </div>
             )}
