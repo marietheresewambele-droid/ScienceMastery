@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { DEFAULT_BOARD } from "@/lib/boardTopics";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { useCourses, type Course, type CoursePathway, type CourseTier } from "@/lib/courses";
 import type { MasteryQuestion, Qualification, Subject, SubtopicSummary, WorkbookTier } from "@/types/questions";
 
-/** One row of the public.question_bank view (subjects -> topics -> subtopics -> questions). */
+/** One row of the public.board_question_bank view: a question as placed on one exam board (subjects -> topics -> subtopics -> questions). */
 type QuestionBankRow = {
   id: string;
+  /** Missing on the AQA-only question_bank view. */
+  board_id?: string;
   legacy_id: string | null;
   subject: Subject;
   topic_number: number;
@@ -40,6 +43,7 @@ const TIERS: Record<WorkbookTier, NonNullable<MasteryQuestion["tier"]>> = {
 function toQuestion(row: QuestionBankRow): MasteryQuestion {
   return {
     id: row.id,
+    boardId: row.board_id ?? DEFAULT_BOARD,
     legacyId: row.legacy_id || undefined,
     subject: row.subject,
     topicSlug: row.topic_slug,
@@ -88,34 +92,42 @@ export function subtopicsFor(questions: MasteryQuestion[]): SubtopicSummary[] {
   return [...byTitle.values()].sort((left, right) => left.order - right.order || left.title.localeCompare(right.title));
 }
 
-let cache: Promise<MasteryQuestion[]> | null = null;
-
-async function fetchQuestionBank(): Promise<MasteryQuestion[]> {
+async function fetchRows(view: "board_question_bank" | "question_bank", boardId: string): Promise<QuestionBankRow[]> {
   const client = getSupabaseBrowserClient();
   const rows: QuestionBankRow[] = [];
+  // Without boards every row is AQA's and there is no board_id column to match on.
+  const match = view === "question_bank" ? { active: true } : { active: true, board_id: boardId };
+  const columns: string = view === "question_bank" ? COLUMNS : `board_id,${COLUMNS}`;
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await client
-      .from("question_bank")
-      .select(COLUMNS)
-      .eq("active", true)
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
+    const { data, error } = await client.from(view).select(columns).match(match).order("id").range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
-    rows.push(...((data ?? []) as QuestionBankRow[]));
-    if (!data || data.length < PAGE_SIZE) break;
+    rows.push(...((data ?? []) as unknown as QuestionBankRow[]));
+    if (!data || data.length < PAGE_SIZE) return rows;
   }
+}
+
+async function fetchQuestionBank(boardId: string): Promise<MasteryQuestion[]> {
+  const rows = await fetchRows("board_question_bank", boardId).catch((error) => {
+    // Before the exam boards migration has run there is only the AQA view.
+    if (boardId === DEFAULT_BOARD) return fetchRows("question_bank", boardId);
+    throw error;
+  });
   return rows.map(toQuestion).sort(compareQuestions);
 }
 
-/** Every active question, loaded once per page session and shared by all components. */
-export function loadQuestionBank(): Promise<MasteryQuestion[]> {
-  if (!cache) {
-    cache = fetchQuestionBank().catch((error) => {
-      cache = null; // let the next caller retry
+const cache = new Map<string, Promise<MasteryQuestion[]>>();
+
+/** A board's published questions, loaded once per page session and shared by all components. */
+export function loadQuestionBank(boardId: string = DEFAULT_BOARD): Promise<MasteryQuestion[]> {
+  let loading = cache.get(boardId);
+  if (!loading) {
+    loading = fetchQuestionBank(boardId).catch((error) => {
+      cache.delete(boardId); // let the next caller retry
       throw error;
     });
+    cache.set(boardId, loading);
   }
-  return cache;
+  return loading;
 }
 
 /** Same rules as the admin matrix: Separate-only hides from Combined, Higher-only hides from Foundation. */
@@ -125,38 +137,51 @@ export function visibleForCourse(question: MasteryQuestion, pathway: CoursePathw
   return true;
 }
 
+type SavedCourse = Pick<Course, "subject" | "pathway" | "tier" | "board">;
+
 /**
- * Narrows a deck to the student's saved courses. A subject with no saved course is left whole, and a
- * subject with several saved courses shows anything visible to at least one of them.
+ * Narrows a deck to the student's saved courses. A question shows when it is visible to at least one saved
+ * course for its subject and exam board. A subject with no saved course is left whole, but only for one
+ * board: `board` when a page is about that board, otherwise the board of the student's first course.
  */
-export function filterForCourses(questions: MasteryQuestion[], courses: Pick<Course, "subject" | "pathway" | "tier">[]): MasteryQuestion[] {
-  if (!courses.length) return questions;
+export function filterForCourses(questions: MasteryQuestion[], courses: SavedCourse[], board?: string): MasteryQuestion[] {
+  const fallback = board ?? courses[0]?.board ?? DEFAULT_BOARD;
   return questions.filter((question) => {
-    const mine = courses.filter((course) => course.subject === question.subject);
-    return !mine.length || mine.some((course) => visibleForCourse(question, course.pathway, course.tier));
+    const questionBoard = question.boardId ?? DEFAULT_BOARD;
+    if (board && questionBoard !== board) return false;
+    const mine = courses.filter((course) => course.subject === question.subject && (!board || course.board === board));
+    if (!mine.length) return questionBoard === fallback;
+    return mine.some((course) => course.board === questionBoard && visibleForCourse(question, course.pathway, course.tier));
   });
 }
 
+/** The boards whose questions are needed to serve these courses. */
+export const boardsFor = (courses: SavedCourse[]) => (courses.length ? [...new Set(courses.map((course) => course.board))] : [DEFAULT_BOARD]);
+
 /**
- * The published question bank. By default it is filtered to the student's saved courses; pass
- * `unfiltered` to get every question (used to show counts for a course before it is saved).
+ * The published question bank. By default it is filtered to the student's saved courses, across every board
+ * they use. Pass `board` for a page about one board, and `unfiltered` to get every question on it
+ * (used to show counts for a course before it is saved).
  */
-export function useQuestionBank({ unfiltered = false }: { unfiltered?: boolean } = {}): { questions: MasteryQuestion[] | null; error: string } {
-  const [state, setState] = useState<{ questions: MasteryQuestion[] | null; error: string }>({ questions: null, error: "" });
+export function useQuestionBank({ unfiltered = false, board }: { unfiltered?: boolean; board?: string } = {}): { questions: MasteryQuestion[] | null; error: string } {
   const { courses, ready } = useCourses();
+  const wanted = board ?? (ready ? boardsFor(courses).join(",") : "");
+  const [state, setState] = useState<{ boards: string; questions: MasteryQuestion[] | null; error: string }>({ boards: "", questions: null, error: "" });
   useEffect(() => {
+    if (!wanted) return;
     let cancelled = false;
-    loadQuestionBank().then(
-      (questions) => { if (!cancelled) setState({ questions, error: "" }); },
+    Promise.all(wanted.split(",").map(loadQuestionBank)).then(
+      (banks) => { if (!cancelled) setState({ boards: wanted, questions: banks.flat(), error: "" }); },
       (error: unknown) => {
-        if (!cancelled) setState({ questions: null, error: error instanceof Error ? error.message : "The question bank could not be loaded." });
+        if (!cancelled) setState({ boards: wanted, questions: null, error: error instanceof Error ? error.message : "The question bank could not be loaded." });
       },
     );
     return () => { cancelled = true; };
-  }, []);
+  }, [wanted]);
+  const loaded = state.boards === wanted ? state.questions : null;
   const questions = useMemo(
-    () => (state.questions && (unfiltered || ready) ? (unfiltered ? state.questions : filterForCourses(state.questions, courses)) : null),
-    [state.questions, courses, ready, unfiltered],
+    () => (loaded && (unfiltered || ready) ? (unfiltered ? loaded : filterForCourses(loaded, courses, board)) : null),
+    [loaded, courses, ready, unfiltered, board],
   );
-  return { questions, error: state.error };
+  return { questions, error: state.boards === wanted ? state.error : "" };
 }

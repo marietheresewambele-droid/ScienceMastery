@@ -5,20 +5,23 @@
 import Link from "next/link";
 import { AuthButtons } from "@/components/auth/AuthButtons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { topicRegistry } from "@/data/topics/registry";
-import { readProgress, saveRating, toggleBookmark } from "@/lib/progress";
+import { useBoards } from "@/lib/boards";
+import { DEFAULT_BOARD, topicKey, topicKeyOf } from "@/lib/boardTopics";
+import { boardName, useCourses } from "@/lib/courses";
+import { readAllProgress, saveRating, toggleBookmark } from "@/lib/progress";
 import { recordAdaptiveAttempt, syncBookmarks } from "@/lib/adaptive-progress";
-import { compareQuestions, useQuestionBank } from "@/lib/questionBank";
+import { boardsFor, compareQuestions, useQuestionBank } from "@/lib/questionBank";
 import { useActivity } from "@/lib/activity";
 import { useHomeHref } from "@/hooks/useHomeHref";
 import Flashcard, { HINTS_HIDDEN } from "@/components/flashcard/Flashcard";
 import { plainText } from "@/components/flashcard/RichText";
-import type { MasteryQuestion, ReviewRating } from "@/types/questions";
+import type { MasteryQuestion, ReviewRating, TopicDefinition } from "@/types/questions";
 
 export type Mode = "flashcards" | "exam" | "bookmarks" | "due";
 type Item = {
+  /** The question's ID. The same question can be in the deck once per exam board the student takes. */
   key: string;
-  topic: (typeof topicRegistry)[number];
+  topic: TopicDefinition;
   question: MasteryQuestion;
   bookmarked: boolean;
   /** Reviewed before and its spaced-repetition due date has passed. */
@@ -49,6 +52,11 @@ function shuffled<T>(items: T[]): T[] {
   return copy;
 }
 
+function uniqueQuestions(items: Item[]): Item[] {
+  const seen = new Set<string>();
+  return items.filter((item) => !seen.has(item.key) && seen.add(item.key));
+}
+
 type SavedSession = { keys: string[]; index: number; correct: number };
 
 export default function RevisionCenter({
@@ -56,19 +64,22 @@ export default function RevisionCenter({
   initialSubject,
   initialTopic,
   initialSubtopic,
+  board,
 }: {
   initialMode?: Mode;
   initialSubject?: string;
   initialTopic?: string;
   initialSubtopic?: string;
+  /** Exam board the session was opened for. Without one, every board the student takes is used. */
+  board?: string;
 }) {
   const skipSetup = Boolean(initialSubject && initialTopic);
-  const storageKey = `sciencemastery_session_v1:${initialMode}:${initialSubject ?? ""}:${initialTopic ?? ""}:${initialSubtopic ?? ""}`;
+  const storageKey = `sciencemastery_session_v1:${initialMode}:${initialSubject ?? ""}:${initialTopic ?? ""}:${initialSubtopic ?? ""}${board && board !== DEFAULT_BOARD ? `:${board}` : ""}`;
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [subjects, setSubjects] = useState<string[]>(initialSubject ? [initialSubject] : SUBJECTS);
   const [topicIds, setTopicIds] = useState<string[]>(
-    initialSubject && initialTopic ? [`${initialSubject}:${initialTopic}`] : [],
+    initialSubject && initialTopic ? [topicKey(board, initialSubject, initialTopic)] : [],
   );
   const [subtopic] = useState(initialSubtopic ?? "all");
   const [count, setCount] = useState(skipSetup ? 200 : 20);
@@ -90,29 +101,35 @@ export default function RevisionCenter({
   useEffect(() => setReady(true), []);
 
   // Every mode reads the published question bank, narrowed to the student's saved courses.
-  const { questions: bankQuestions, error: bankError } = useQuestionBank();
+  const { questions: bankQuestions, error: bankError } = useQuestionBank({ board });
+  const { boards, topics: allTopics } = useBoards();
+  const { courses } = useCourses();
+  const topics = useMemo(() => {
+    const used = board ? [board] : boardsFor(courses);
+    return allTopics.filter((topic) => used.includes(topic.boardId));
+  }, [allTopics, board, courses]);
+  const severalBoards = new Set(topics.map((topic) => topic.boardId)).size > 1;
 
   const isExam = mode === "exam";
 
   // One-off backfill: bookmarks made before they were mirrored to Supabase only exist in localStorage.
   useEffect(() => {
     if (!ready) return;
-    const ids = topicRegistry.flatMap((topic) => [...readProgress(topic).bookmarks]);
-    void syncBookmarks(ids, true);
+    void syncBookmarks([...readAllProgress().bookmarks], true);
   }, [ready]);
 
   const all = useMemo(() => {
     if (!ready) return [];
     if (!bankQuestions) return [];
     const now = Date.now();
-    return topicRegistry.flatMap((topic) => {
-      const progress = readProgress(topic);
-      const questions = bankQuestions.filter((question) => question.subject === topic.subject && question.topicSlug === topic.id);
+    const progress = readAllProgress();
+    return topics.flatMap((topic) => {
+      const questions = bankQuestions.filter((question) => topicKeyOf(question) === topic.key);
       return questions.map((question): Item => {
         const review = progress.reviews[question.id];
         const dueAt = review ? new Date(review.dueAt).getTime() : 0;
         return {
-          key: `${topic.id}:${question.id}`,
+          key: question.id,
           topic,
           question,
           bookmarked: progress.bookmarks.has(question.id),
@@ -122,7 +139,7 @@ export default function RevisionCenter({
         };
       });
     });
-  }, [ready, version, bankQuestions]);
+  }, [ready, version, bankQuestions, topics]);
 
   const selectedItems = useMemo(
     () =>
@@ -130,7 +147,7 @@ export default function RevisionCenter({
         (item) =>
           subjects.includes(item.topic.subject ?? "biology") &&
           (!topicIds.length ||
-            topicIds.includes(`${item.topic.subject}:${item.topic.id}`)),
+            topicIds.includes(item.topic.key)),
       ),
     [all, subjects, topicIds],
   );
@@ -138,19 +155,19 @@ export default function RevisionCenter({
   // Practice and due sessions are driven by the spaced-repetition schedule: only cards that are due, or new, are served.
   const candidates = useMemo(
     () =>
-      selectedItems.filter(
+      uniqueQuestions(selectedItems.filter(
         (item) =>
           (subtopic === "all" || item.question.subtopic === subtopic) &&
           (mode === "exam" ||
             (mode === "bookmarks" && item.bookmarked) ||
             (mode === "due" && item.due) ||
             (mode === "flashcards" && (item.due || !item.reviewed))),
-      ),
+      )),
     [selectedItems, subtopic, mode],
   );
 
   const dueBySubject = useMemo(
-    () => Object.fromEntries(SUBJECTS.map((subject) => [subject, all.filter((item) => item.due && item.topic.subject === subject).length])),
+    () => Object.fromEntries(SUBJECTS.map((subject) => [subject, uniqueQuestions(all.filter((item) => item.due && item.topic.subject === subject)).length])),
     [all],
   );
 
@@ -178,12 +195,14 @@ export default function RevisionCenter({
 
   // Resume the saved session after a reload instead of starting again from card one.
   useEffect(() => {
-    if (!ready || !bankQuestions || restored) return;
+    if (!ready || !bankQuestions || !all.length && bankQuestions.length || restored) return;
     setRestored(true);
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null") as SavedSession | null;
       if (!saved || !Array.isArray(saved.keys)) return;
       const byKey = new Map(all.map((item) => [item.key, item]));
+      // Sessions saved before other exam boards existed have keys like "energy:PHYS-T01-Q001".
+      saved.keys = saved.keys.map((key) => key.slice(key.lastIndexOf(":") + 1));
       const items = saved.keys.map((key) => byKey.get(key)).filter((item): item is Item => Boolean(item));
       // Cards removed from the deck (made inactive) drop out of the saved session.
       const removedBefore = saved.keys.slice(0, saved.index).filter((key) => !byKey.has(key)).length;
@@ -216,7 +235,7 @@ export default function RevisionCenter({
     (rating: ReviewRating, hintsUsed = 0) => {
       const item = session[index];
       if (!item) return;
-      saveRating(item.topic, item.question.id, rating, hintsUsed);
+      saveRating(item.question.id, rating, hintsUsed);
       void recordAdaptiveAttempt({
         question: item.question,
         evidence: { rating, hintsUsed, answerRevealed: true },
@@ -366,10 +385,10 @@ export default function RevisionCenter({
                   <legend className="text-sm font-extrabold uppercase tracking-wide text-ink">Topics</legend>
                   <p className="mt-1 text-xs text-ink-soft">Leave all unticked to include every topic in the selected subjects.</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {topicRegistry
+                    {topics
                       .filter((topic) => subjects.includes(topic.subject ?? "biology"))
                       .map((topic) => {
-                        const id = `${topic.subject}:${topic.id}`;
+                        const id = topic.key;
                         const checked = topicIds.includes(id);
                         return (
                           <label
@@ -390,7 +409,7 @@ export default function RevisionCenter({
                                 );
                               }}
                             />
-                            {topic.title}
+                            {topic.title}{severalBoards && ` (${boardName(topic.boardId, boards)})`}
                           </label>
                         );
                       })}
@@ -485,7 +504,7 @@ export default function RevisionCenter({
               isExam={isExam}
               bookmarked={current.bookmarked}
               onToggleBookmark={() => {
-                const nowBookmarked = toggleBookmark(current.topic, current.question.id);
+                const nowBookmarked = toggleBookmark(current.question.id);
                 void syncBookmarks([current.question.id], nowBookmarked);
                 setSession((items) => items.map((item, itemIndex) =>
                   itemIndex === index ? { ...item, bookmarked: !item.bookmarked } : item,

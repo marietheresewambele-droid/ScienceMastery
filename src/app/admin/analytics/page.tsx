@@ -2,9 +2,7 @@
 
 /* Analytics are fetched only after the admin session gate resolves. */
 /* eslint-disable react-hooks/set-state-in-effect */
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import RequireAdmin from "@/components/admin/RequireAdmin";
 import { authorizedFetch } from "@/lib/adminFetch";
 
 interface QuestionRef {
@@ -129,10 +127,8 @@ export default function AdminAnalyticsPage() {
   const attempts = data?.attempts;
 
   return (
-    <RequireAdmin>
       <main className="min-h-screen bg-cream px-4 py-10 text-ink sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <Link href="/admin" className="text-sm font-bold text-orange-dark">← Admin</Link>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-display text-4xl font-bold">Student learning</h1>
@@ -277,6 +273,5 @@ export default function AdminAnalyticsPage() {
           )}
         </div>
       </main>
-    </RequireAdmin>
   );
 }

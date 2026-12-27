@@ -1,6 +1,6 @@
 # BrainSoma
 
-AQA GCSE Biology, Chemistry and Physics mastery and revision platform.
+GCSE Biology, Chemistry and Physics mastery and revision platform.
 
 ## Adaptive engine
 
@@ -21,11 +21,22 @@ Signed-out students can read published content and continue using local progress
 
 Questions live in Supabase as **Subject → Topic → Subtopic → Question** (`subjects`, `topics`, `subtopics`, `question_catalog`, read through the `question_bank` view). The schema is `supabase/migrations/20261007120000_question_hierarchy.sql`, which also seeds the 25 AQA topics.
 
+### Exam boards
+
+Every question is stored once in `question_catalog`. `question_placements` has one row for each exam board the question is on, with that board's subtopic, coverage, tier, specification reference and published state (`supabase/migrations/20261228100000_exam_boards.sql`). The site reads `board_question_bank`; `question_bank` is the older, AQA-only view.
+
+- `exam_boards` holds each board and whether its Combined and Triple courses are shown to students. AQA is always shown.
+- AQA pages stay at `/biology/...`. Other boards are at `/<board>/biology/...`. Admins who are signed in can open a hidden board at its address to check it.
+- A question's progress depends only on its ID, so an answer counts on every board that uses the question.
+- `question_catalog` still has its old `subtopic_id`, `qualification`, `tier` and `active` columns. Triggers keep them equal to the AQA placement.
+
+To add a board, open **/admin/boards**, choose **Add exam board**, then upload a spreadsheet with a `Topics` sheet and a `Questions` sheet (download one from any board to see the layout). Import newly written questions as usual, with the board's short code in front of the ID: `EDX-BIO-T03-Q001`.
+
 The authoring source is the BrainSoma standard workbook, one file per subject (e.g. `BrainSoma_Chemistry.xlsx`): a `Guide` sheet plus one sheet per topic (`T1 Atomic Structure`, …). Each topic sheet has a header row with these columns:
 
 `Question ID` · `Legacy ID` · `Subject` · `Unit` · `Topic` · `Subtopic` · `Specification Reference` · `Question` · `Model Answer` · `Marks (1–6)` · `Assessment Objective` · `Qualification` · `Tier` · `Grade` · `Question Type` · `Key Terms` · `Source / Notes`
 
-- `Question ID` is permanent: `BIO|CHEM|PHYS-Tnn-Qnnn`, and its prefix and topic must match `Subject` and `Unit`.
+- `Question ID` is permanent: `BIO|CHEM|PHYS-Tnn-Qnnn` for AQA, with the board's short code in front for any other board, and its prefix and topic must match `Subject` and `Unit`.
 - `Unit` (T1, T2, …) decides the topic; the `Topic` text is informational.
 - `Subtopic` names become the subtopic cards on each topic page. Numbered ones (`1.2 Cell Division`) sort numerically; the importer warns about unnumbered names mixed in with numbered ones.
 - `Assessment Objective` is AO1, AO2 or AO3. Students always meet a topic in AO1 → AO2 → AO3 order, then subtopic order, then sheet row order.

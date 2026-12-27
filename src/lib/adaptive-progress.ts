@@ -1,16 +1,14 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { catalogQuestionId, classifyOutcome, retrievalDays, type AdaptiveEvidence } from "@/lib/adaptive-engine";
+import { QUESTION_ID } from "@/lib/questionId";
 import type { MasteryQuestion } from "@/types/questions";
-
-// Only question bank questions have a public.question_catalog row to attach evidence to.
-const BANK_QUESTION_ID = /^(BIO|CHEM|PHYS)-T\d{2}-Q\d{3,}$/;
 
 /**
  * Mirrors a bookmark into public.student_bookmarks so admins can see which questions students
  * save. localStorage stays the source of truth for the UI; failures are silent and non-blocking.
  */
 export async function syncBookmarks(questionIds: string[], bookmarked: boolean) {
-  const ids = [...new Set(questionIds)].filter((id) => BANK_QUESTION_ID.test(id));
+  const ids = [...new Set(questionIds)].filter((id) => QUESTION_ID.test(id));
   if (!ids.length || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return;
   try {
     const supabase = getSupabaseBrowserClient();
@@ -51,7 +49,8 @@ export async function recordAdaptiveAttempt({
 
   const outcome = classifyOutcome(evidence);
   const questionId = catalogQuestionId(question);
-  if (!BANK_QUESTION_ID.test(questionId)) return { synced: false as const, reason: "not_a_bank_question" as const };
+  // Only question bank questions have a public.question_catalog row to attach evidence to.
+  if (!QUESTION_ID.test(questionId)) return { synced: false as const, reason: "not_a_bank_question" as const };
   const { data: previous } = await supabase
     .from("student_question_state")
     .select("independent_successes,supported_successes,incorrect_attempts,interval_days,consecutive_independent_successes")

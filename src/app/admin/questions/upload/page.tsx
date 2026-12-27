@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import RequireAdmin from "@/components/admin/RequireAdmin";
 import { authorizedFetch } from "@/lib/adminFetch";
 import { MAX_WORKBOOK_BYTES, WORKBOOK_TOO_LARGE } from "@/lib/workbookLimits";
 import { splitRichText } from "@/components/flashcard/RichText";
@@ -17,6 +16,7 @@ interface WorkbookIssue {
 }
 
 interface TopicSummary {
+  boardCode: string;
   subject: "biology" | "chemistry" | "physics";
   topicNumber: number;
   sheet: string;
@@ -69,7 +69,7 @@ interface PublishResponse {
 }
 
 const topicTitle = (topic: TopicSummary) =>
-  topicRegistry.find((item) => item.subject === topic.subject && item.number === topic.topicNumber)?.title ?? topic.sheet;
+  (topic.boardCode ? undefined : topicRegistry.find((item) => item.subject === topic.subject && item.number === topic.topicNumber)?.title) ?? topic.sheet;
 
 const issueLabel = (issue: WorkbookIssue) =>
   [issue.sheet, issue.row ? `row ${issue.row}` : "", issue.questionId ? `(${issue.questionId})` : ""].filter(Boolean).join(" ");
@@ -87,14 +87,6 @@ function PreviewText({ text, images }: { text: string; images: Record<string, st
 }
 
 export default function UploadQuestionsPage() {
-  return (
-    <RequireAdmin>
-      <UploadForm />
-    </RequireAdmin>
-  );
-}
-
-function UploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -156,7 +148,7 @@ function UploadForm() {
       setPublishMessage(
         `Saved ${summary.questions} question(s): ${summary.created} new, ${summary.updated} updated, across ${summary.subtopics} subtopic(s)${summary.images ? `, with ${summary.images} picture(s)` : ""}. ` +
           (summary.created
-            ? summary.activeNew ? "New questions are live for students now." : "New questions are inactive until you publish them from Manage Questions."
+            ? summary.activeNew ? "New questions are live for students now." : "New questions are inactive until you publish them on the Questions page."
             : "Existing questions kept their published/unpublished state."),
       );
       setResult(null);
@@ -173,15 +165,17 @@ function UploadForm() {
   const warnings = result?.issues.filter((issue) => issue.severity === "warning") ?? [];
 
   return (
-    <main className="min-h-screen bg-cream px-4 py-10 text-ink sm:px-6">
+    <main className="min-h-screen bg-cream px-4 py-8 text-ink sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <Link href="/admin" className="text-sm font-bold text-orange-dark">← Admin</Link>
-        <p className="mt-3 text-sm font-bold uppercase tracking-widest text-orange-dark">Question importer</p>
-        <h1 className="mt-2 font-display text-4xl font-bold">Upload a workbook</h1>
+        <h1 className="font-display text-4xl font-bold">Import questions</h1>
         <p className="mt-3 max-w-2xl text-ink-soft">
           Upload a BrainSoma standard workbook (for example <strong>BrainSoma_Chemistry.xlsx</strong>): a Guide sheet plus one sheet per topic,
           each with a header row starting <strong>Question ID</strong>. Questions are filed by Subject → Topic (the Unit column, T1, T2…) → Subtopic.
           Nothing is saved until every error is fixed and you press Import.
+        </p>
+        <p className="mt-3 max-w-2xl text-ink-soft">
+          The Question ID decides the exam board: <strong>BIO-T01-Q001</strong> is AQA, and <strong>EDX-BIO-T01-Q001</strong> is the board whose short code is EDX.
+          To put questions you already have on another board, use <Link href="/admin/boards" className="font-bold text-orange-dark underline">Exam boards</Link>.
         </p>
         <p className="mt-3 max-w-2xl text-ink-soft">
           To add pictures, make columns called <strong>Question Image</strong> and <strong>Answer Image</strong> and insert each picture in its question&apos;s row.
@@ -274,7 +268,7 @@ function UploadForm() {
                 <h3 className="font-display text-lg font-semibold">Topics and subtopics</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {result.topics.map((topic) => (
-                    <div key={`${topic.subject}-${topic.topicNumber}`} className="rounded-xl border-2 border-ink bg-card p-4 text-sm">
+                    <div key={`${topic.boardCode}-${topic.subject}-${topic.topicNumber}`} className="rounded-xl border-2 border-ink bg-card p-4 text-sm">
                       <p className="font-bold capitalize">{topic.subject} · T{topic.topicNumber} {topicTitle(topic)}</p>
                       <p className="text-ink-soft">{topic.questionCount} question(s), sheet &quot;{topic.sheet}&quot;</p>
                       <ol className="mt-2 list-decimal space-y-0.5 pl-5">

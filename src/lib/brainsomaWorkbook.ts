@@ -1,6 +1,7 @@
 import "server-only";
 import * as XLSX from "xlsx";
 import type { Qualification, Subject, WorkbookTier } from "@/types/questions";
+import { QUESTION_ID } from "@/lib/questionId";
 import { placeImages, WorkbookImageReader, type WorkbookImage } from "@/lib/workbookImages";
 
 /**
@@ -12,7 +13,7 @@ import { placeImages, WorkbookImageReader, type WorkbookImage } from "@/lib/work
 
 export const SUBJECT_CODES: Record<Subject, "BIO" | "CHEM" | "PHYS"> = { biology: "BIO", chemistry: "CHEM", physics: "PHYS" };
 
-/** Topic numbers (workbook "Unit" T1, T2, …) that exist per subject. Mirrors public.topics. */
+/** AQA topic numbers (workbook "Unit" T1, T2, …) per subject. Other boards' topics are checked against public.topics. */
 export const TOPIC_COUNTS: Record<Subject, number> = { biology: 7, chemistry: 10, physics: 8 };
 
 const COLUMNS = {
@@ -44,12 +45,13 @@ export const REQUIRED_HEADERS = (Object.keys(COLUMNS) as Column[]).filter((key) 
 const QUALIFICATIONS: Qualification[] = ["Combined and Separate Science", "Separate Science only"];
 const TIERS: WorkbookTier[] = ["Foundation and Higher", "Foundation only", "Higher only"];
 const OBJECTIVES = ["AO1", "AO2", "AO3"] as const;
-const ID_PATTERN = /^(BIO|CHEM|PHYS)-T(\d{2})-Q(\d{3,})$/;
 const NUMBERED_SUBTOPIC = /^(\d+)\.(\d+)\s/;
 const IGNORED_SHEETS = new Set(["guide"]);
 
 export interface WorkbookQuestionRow {
   questionId: string;
+  /** Exam board code at the front of the ID, or "" for AQA. */
+  boardCode: string;
   legacyId: string;
   subject: Subject;
   topicNumber: number;
@@ -80,6 +82,7 @@ export interface WorkbookIssue {
 }
 
 export interface WorkbookTopicSummary {
+  boardCode: string;
   subject: Subject;
   topicNumber: number;
   sheet: string;
@@ -194,7 +197,8 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
 
       const topicNumber = topicNumberFromUnit(cell("unit"));
       if (cell("unit") && !topicNumber) fail(`Unit must look like T1, T2… (found "${cell("unit")}").`);
-      if (subject && topicNumber && (topicNumber < 1 || topicNumber > TOPIC_COUNTS[subject])) {
+      const otherBoard = Boolean(questionId.match(QUESTION_ID)?.[1]);
+      if (subject && topicNumber && !otherBoard && (topicNumber < 1 || topicNumber > TOPIC_COUNTS[subject])) {
         fail(`${cell("subject")} has no topic T${topicNumber} (expected T1–T${TOPIC_COUNTS[subject]}).`);
       }
       if (topicNumber && sheetTopic && Number(sheetTopic[1]) !== topicNumber) {
@@ -202,11 +206,11 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
       }
 
       if (questionId) {
-        const idMatch = questionId.match(ID_PATTERN);
-        if (!idMatch) fail(`Question ID must look like CHEM-T01-Q001 (found "${questionId}").`);
+        const idMatch = questionId.match(QUESTION_ID);
+        if (!idMatch) fail(`Question ID must look like CHEM-T01-Q001, or EDX-CHEM-T01-Q001 for another exam board (found "${questionId}").`);
         else {
-          if (subject && idMatch[1] !== SUBJECT_CODES[subject]) fail(`Question ID prefix ${idMatch[1]} does not match subject ${cell("subject")} (expected ${SUBJECT_CODES[subject]}).`);
-          if (topicNumber && Number(idMatch[2]) !== topicNumber) fail(`Question ID topic T${idMatch[2]} does not match Unit T${topicNumber}.`);
+          if (subject && idMatch[2] !== SUBJECT_CODES[subject]) fail(`Question ID prefix ${idMatch[2]} does not match subject ${cell("subject")} (expected ${SUBJECT_CODES[subject]}).`);
+          if (topicNumber && Number(idMatch[3]) !== topicNumber) fail(`Question ID topic T${idMatch[3]} does not match Unit T${topicNumber}.`);
         }
         const firstSeen = seenIds.get(questionId);
         if (firstSeen) fail(`Duplicate Question ID, already used at ${firstSeen}.`);
@@ -242,6 +246,7 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
 
       rows.push({
         questionId,
+        boardCode: questionId.match(QUESTION_ID)?.[1] ?? "",
         legacyId: cell("legacyId"),
         subject: subject!,
         topicNumber: topicNumber!,
@@ -291,7 +296,7 @@ export function parseBrainsomaWorkbook(buffer: Buffer | ArrayBuffer): WorkbookPa
 export function summariseTopics(rows: WorkbookQuestionRow[]): WorkbookTopicSummary[] {
   const groups = new Map<string, WorkbookQuestionRow[]>();
   for (const row of rows) {
-    const key = `${row.subject}:${row.topicNumber}`;
+    const key = topicDatabaseId(row);
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   return [...groups.values()]
@@ -302,6 +307,7 @@ export function summariseTopics(rows: WorkbookQuestionRow[]): WorkbookTopicSumma
       const last = Math.max(0, ...numbers);
       const numberedCount = numbers.filter(Boolean).length;
       return {
+        boardCode: topicRows[0].boardCode,
         subject: topicRows[0].subject,
         topicNumber: topicRows[0].topicNumber,
         sheet: topicRows[0].sheet,
@@ -309,9 +315,11 @@ export function summariseTopics(rows: WorkbookQuestionRow[]): WorkbookTopicSumma
         subtopics: names.map((name, index) => ({ name, order: numbers[index] || last + index + 1 - numberedCount, questionCount: topicRows.filter((row) => row.subtopic === name).length })),
       };
     })
-    .sort((left, right) => left.subject.localeCompare(right.subject) || left.topicNumber - right.topicNumber);
+    .sort((left, right) => left.boardCode.localeCompare(right.boardCode) || left.subject.localeCompare(right.subject) || left.topicNumber - right.topicNumber);
 }
 
 export const hasBlockingIssues = (issues: WorkbookIssue[]) => issues.some((issue) => issue.severity === "error");
 
-export const topicDatabaseId = (subject: Subject, topicNumber: number) => `${SUBJECT_CODES[subject]}-T${String(topicNumber).padStart(2, "0")}`;
+/** The topic's id in public.topics: CHEM-T01, or EDX-CHEM-T01 on another exam board. */
+export const topicDatabaseId = ({ boardCode, subject, topicNumber }: Pick<WorkbookQuestionRow, "boardCode" | "subject" | "topicNumber">) =>
+  `${boardCode ? `${boardCode}-` : ""}${SUBJECT_CODES[subject]}-T${String(topicNumber).padStart(2, "0")}`;

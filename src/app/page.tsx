@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthButtons } from "@/components/auth/AuthButtons";
+import { BoardNames } from "@/components/landing/BoardNames";
 import { Reveal } from "@/components/landing/Reveal";
 
 const subjects = [
@@ -91,7 +92,7 @@ export default function Home() {
         </div>
         <div className="text-center lg:text-left">
           <h1 className="font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl xl:text-6xl">The free, smart way to master <span className="text-orange-dark">GCSE Science.</span></h1>
-          <p className="mx-auto mt-6 max-w-md text-lg leading-8 text-ink-soft lg:mx-0">Biology, Chemistry and Physics for AQA, with exam-style questions that come back right when you need them.</p>
+          <p className="mx-auto mt-6 max-w-md text-lg leading-8 text-ink-soft lg:mx-0">Biology, Chemistry and Physics for <BoardNames />, with exam-style questions that come back right when you need them.</p>
           <div className="mx-auto mt-9 flex max-w-sm flex-col gap-3 lg:mx-0">
             <Link href="/signup" className="sm-btn bg-orange px-6 py-4 text-lg text-ink">Get started</Link>
             <Link href="/login" className="sm-btn bg-card px-6 py-4 text-lg text-ink">I already have an account</Link>
@@ -106,7 +107,7 @@ export default function Home() {
     </section>
 
     <Feature id="science" eyebrow="Science covered" title="Biology, Chemistry and Physics." art={SubjectsArt} tint>
-      <p>All three AQA GCSE sciences in one place, with exam-style questions and a model answer for every one.</p>
+      <p>All three <BoardNames /> GCSE sciences in one place, with exam-style questions and a model answer for every one.</p>
       <p>Pick a subject, choose a topic, and start practising in seconds.</p>
     </Feature>
 
@@ -136,7 +137,7 @@ export default function Home() {
     </Feature>
 
     <Feature eyebrow="Exam practice" title="Practise like the real thing." art={ExamArt}>
-      <p>Answer from memory, then check yourself against AQA-style marking points.</p>
+      <p>Answer from memory, then check yourself against exam-style marking points.</p>
       <p>Switch to exam mode for a scored session across the topics you choose.</p>
     </Feature>
 

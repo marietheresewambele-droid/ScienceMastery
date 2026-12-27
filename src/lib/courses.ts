@@ -1,18 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AQA, DEFAULT_BOARD, type ExamBoard } from "@/lib/boardTopics";
 import { markDirty } from "@/lib/sync";
 import type { Subject } from "@/types/questions";
 
 export type CourseTier = "Higher" | "Foundation";
 export type CoursePathway = "triple" | "combined";
 
+export const boardName = (id: string, boards: ExamBoard[]) =>
+  boards.find((board) => board.id === id)?.name ?? id.charAt(0).toUpperCase() + id.slice(1);
+
 /** A course the student has added, e.g. Physics - GCSE - AQA - Triple - Higher. */
 export interface Course {
   id: string;
   qualification: "GCSE";
   subject: Subject;
-  board: "AQA";
+  /** Exam board id, e.g. "aqa" or "edexcel". */
+  board: string;
   pathway: CoursePathway;
   tier: CourseTier;
 }
@@ -23,11 +28,14 @@ const EVENT = "sciencemastery:courses-updated";
 export const SUBJECT_NAMES: Record<Subject, string> = { biology: "Biology", chemistry: "Chemistry", physics: "Physics" };
 export const PATHWAY_NAMES: Record<CoursePathway, string> = { triple: "Triple", combined: "Combined" };
 
+/** Courses saved before other boards existed say "AQA"; ids are lower case, so their ids are unchanged. */
+const normalise = (course: Course): Course => ({ ...course, board: typeof course.board === "string" ? course.board.toLowerCase() : DEFAULT_BOARD });
+
 export const courseId = (course: Omit<Course, "id">) =>
   [course.qualification, course.subject, course.board, course.pathway, course.tier].join("-").toLowerCase();
 
-export const courseLabel = (course: Course) =>
-  `${course.qualification} - ${course.board} - ${PATHWAY_NAMES[course.pathway]} - ${course.tier}`;
+export const courseLabel = (course: Course, boards: ExamBoard[] = [AQA]) =>
+  `${course.qualification} - ${boardName(course.board, boards)} - ${PATHWAY_NAMES[course.pathway]} - ${course.tier}`;
 
 export function readCourses(): Course[] {
   try {
@@ -36,7 +44,7 @@ export function readCourses(): Course[] {
     return parsed.filter((course): course is Course =>
       course && typeof course.id === "string" && course.subject in SUBJECT_NAMES
       && (course.pathway === "triple" || course.pathway === "combined")
-      && (course.tier === "Higher" || course.tier === "Foundation"));
+      && (course.tier === "Higher" || course.tier === "Foundation")).map(normalise);
   } catch {
     return [];
   }

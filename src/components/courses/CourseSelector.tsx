@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useBoards } from "@/lib/boards";
 import { SUBJECT_NAMES, type Course, type CourseTier } from "@/lib/courses";
 import type { Subject } from "@/types/questions";
 
@@ -35,16 +36,18 @@ export default function CourseSelector({
   const [qualification, setQualification] = useState<"GCSE" | "">("");
   const [group, setGroup] = useState<Group | "">("");
   const [science, setScience] = useState<Subject | "">("");
-  const [board, setBoard] = useState<"AQA" | "">("");
+  const [board, setBoard] = useState("");
+  // Only the boards that have this kind of course.
+  const boards = useBoards().boards.filter((item) => item[group === "combined" ? "combined" : "triple"]);
   const [tier, setTier] = useState<CourseTier>("Higher");
 
   function report(next: { qualification: string; group: string; science: string; board: string; tier: CourseTier }) {
     const subject = next.group === "combined" ? next.science : next.group;
-    if (next.qualification !== "GCSE" || !subject || next.board !== "AQA") return onSelect(null);
+    if (next.qualification !== "GCSE" || !subject || !next.board) return onSelect(null);
     onSelect({
       qualification: "GCSE",
       subject: subject as Subject,
-      board: "AQA",
+      board: next.board,
       pathway: next.group === "combined" ? "combined" : "triple",
       tier: next.tier,
     });
@@ -57,7 +60,7 @@ export default function CourseSelector({
     setQualification(next.qualification as "GCSE" | "");
     setGroup(next.group as Group | "");
     setScience(next.science as Subject | "");
-    setBoard(next.board as "AQA" | "");
+    setBoard(next.board);
     setTier(next.tier);
     report(next);
   };
@@ -65,7 +68,7 @@ export default function CourseSelector({
   const showSubjects = qualification === "GCSE";
   const showScience = showSubjects && group === "combined";
   const showBoard = showSubjects && group !== "" && (group !== "combined" || science !== "");
-  const showTier = showBoard && board === "AQA";
+  const showTier = showBoard && board !== "";
 
   if (variant === "dropdown") {
     return (
@@ -89,9 +92,9 @@ export default function CourseSelector({
           </select>
         </label>}
         <label className="text-xs font-bold">Exam board
-          <select disabled={!showBoard} value={board} onChange={(event) => update({ board: event.target.value as "AQA" | "" })} className={`${selectClass} disabled:opacity-40`}>
+          <select disabled={!showBoard} value={board} onChange={(event) => update({ board: event.target.value })} className={`${selectClass} disabled:opacity-40`}>
             <option value="">Select…</option>
-            <option value="AQA">AQA</option>
+            {boards.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <label className="text-xs font-bold">Tier
@@ -143,7 +146,9 @@ export default function CourseSelector({
         <section>
           <h2 className="font-display text-sm font-bold">3. Exam board</h2>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={board === "AQA"} onClick={() => update({ board: "AQA" })} className={choiceClass(board === "AQA")}>AQA</button>
+            {boards.map((item) => (
+              <button key={item.id} type="button" aria-pressed={board === item.id} onClick={() => update({ board: item.id })} className={choiceClass(board === item.id)}>{item.name}</button>
+            ))}
           </div>
         </section>
       )}

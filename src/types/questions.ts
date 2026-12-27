@@ -29,6 +29,8 @@ export type WorkbookTier = "Foundation and Higher" | "Foundation only" | "Higher
 export interface MasteryQuestion {
   /** Canonical question ID, e.g. CHEM-T01-Q001. Challenge Me evidence uses its own IDs. */
   id: string;
+  /** Exam board this copy of the question is placed on, e.g. "edexcel". Missing means AQA. */
+  boardId?: string;
   subject: Subject;
   topicSlug: string;
   topic?: string;
@@ -61,6 +63,10 @@ export interface MasteryQuestion {
 }
 
 export interface TopicDefinition {
+  /** Unique across every board: "chemistry:energy-changes", or "edexcel:biology:genetics". */
+  key: string;
+  /** Exam board id, e.g. "aqa". */
+  boardId: string;
   /** Route slug, e.g. "energy-changes". */
   id: string;
   /** Database topic id, e.g. CHEM-T05. */
@@ -71,9 +77,11 @@ export interface TopicDefinition {
   title: string;
   description: string;
   route: string;
-  storageNamespace: string;
-  examBoard: string;
+  /** AQA topics only: the localStorage prefix for the progress of the questions filed here. */
+  storageNamespace?: string;
   topicNumber: string;
+  /** True when the whole topic is Triple only, so Combined students never see it. */
+  separateOnly?: boolean;
 }
 
 export interface SubtopicSummary {

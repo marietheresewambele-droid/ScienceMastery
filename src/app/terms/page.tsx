@@ -28,8 +28,8 @@ export default function TermsPage() {
     <LegalSection title="Our content">
       <p>The BrainSoma name belongs to us, and so do the questions, answers and diagrams we have written ourselves. Some questions are taken from or based on AQA past papers, and AQA owns the copyright in that material. If you think we have used your work without permission, email <ContactEmail /> and we will look into it quickly.</p>
     </LegalSection>
-    <LegalSection title="BrainSoma and AQA">
-      <p>BrainSoma is an independent revision site. It is not affiliated with, endorsed by or approved by AQA. We use the name AQA only to show which GCSE courses our questions are written for.</p>
+    <LegalSection title="BrainSoma and exam boards">
+      <p>BrainSoma is an independent revision site. It is not affiliated with, endorsed by or approved by AQA, Pearson Edexcel or any other exam board. We use exam board names only to show which GCSE courses our questions are written for.</p>
     </LegalSection>
     <LegalSection title="Closing your account">
       <p>You can stop using BrainSoma at any time and ask us to delete your account at <ContactEmail />. We may suspend an account that breaks these rules. We will explain why, unless the law or someone’s safety prevents it.</p>

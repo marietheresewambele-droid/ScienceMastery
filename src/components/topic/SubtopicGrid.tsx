@@ -23,7 +23,7 @@ export default function SubtopicGrid({ topic, subtopics, questions, completed }:
         const [, number, name] = subtopic.title.match(/^(\d+(?:\.\d+)+)\s+(.+)$/) ?? [null, "", subtopic.title];
         const done = questions.filter((question) => question.subtopic === subtopic.title && completed.has(question.id)).length;
         const finished = done === subtopic.questionCount;
-        const query = `subject=${topic.subject}&topic=${topic.id}&subtopic=${encodeURIComponent(subtopic.title)}`;
+        const query = `board=${topic.boardId}&subject=${topic.subject}&topic=${topic.id}&subtopic=${encodeURIComponent(subtopic.title)}`;
         return (
           <article key={subtopic.id} className="sm-panel-sm flex flex-col p-5">
             <div className="flex flex-1 items-start gap-3">

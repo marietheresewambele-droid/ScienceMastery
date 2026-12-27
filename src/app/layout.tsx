@@ -11,7 +11,7 @@ const fredoka = Fredoka({ subsets: ["latin"], variable: "--font-fredoka", displa
 
 export const metadata: Metadata = {
   title: "BrainSoma",
-  description: "Free AQA GCSE Science mastery practice",
+  description: "Free GCSE Science mastery practice",
   icons: {
     icon: "/brainsoma-logo.png",
     shortcut: "/brainsoma-logo.png",

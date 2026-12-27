@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminApiAuth";
+import { adminFailure } from "@/lib/boardAdmin";
 import { hasBlockingIssues } from "@/lib/brainsomaWorkbook";
 import { publishWorkbookRows } from "@/lib/questionBankAdmin";
 import { readWorkbookUpload, uploadWorkbookImages, withImageUrls } from "@/lib/workbookUpload";
@@ -22,7 +23,6 @@ export async function POST(request: Request) {
     const summary = await publishWorkbookRows(auth.admin, withImageUrls(auth.admin, rows), upload.formData.get("activateNew") === "true");
     return NextResponse.json({ ...summary, images: images.length });
   } catch (error) {
-    console.error("Question import failed:", error);
-    return NextResponse.json({ error: "The questions could not be saved. Check the server logs for details." }, { status: 500 });
+    return adminFailure(error, "The questions could not be saved. Check the server logs for details.");
   }
 }
