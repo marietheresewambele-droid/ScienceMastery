@@ -1,3 +1,5 @@
+import { PROGRESS_KEY } from "@/lib/progressStore";
+
 /**
  * Pure merge rules for syncing a student's localStorage progress with their account. They are written
  * so that merging never loses progress: reviews keep the newer record per question, completed
@@ -12,7 +14,6 @@ export const ACTIVITY_KEY = "sciencemastery_activity_v1";
 export const EXAM_CALENDAR_KEY = "brainsoma_exam_calendar";
 export const AVATAR_KEY = "brainsoma_avatar_v1";
 
-const TOPIC_KEY = /^brainsoma_v2_(biology|chemistry|physics)_.+_(reviews|completed|bookmarks|needspractice)$/;
 
 /** Progress kept only on this device. It is never uploaded, but signing out must still clear it. */
 export const isDeviceOnlyKey = (key: string) =>
@@ -20,7 +21,7 @@ export const isDeviceOnlyKey = (key: string) =>
 
 /** Which merge rule applies to a localStorage key, or null when the key is not synced. */
 export function classifyKey(key: string): SyncKind | null {
-  const topic = TOPIC_KEY.exec(key);
+  const topic = PROGRESS_KEY.exec(key);
   if (topic) return topic[2] === "reviews" ? "reviews" : topic[2] === "completed" ? "ids" : "lww";
   if (key === COURSES_KEY) return "courses";
   if (key === EXAM_CALENDAR_KEY || key === AVATAR_KEY) return "lww";

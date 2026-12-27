@@ -7,32 +7,45 @@ import Hero from "@/components/shared/Hero";
 import { Ring, pct } from "@/components/shared/Progress";
 import SiteHeader from "@/components/shared/SiteHeader";
 import SubtopicGrid from "@/components/topic/SubtopicGrid";
-import { findTopic } from "@/data/topics/registry";
 import { useCompleted } from "@/hooks/useCompleted";
-import { SUBJECT_NAMES } from "@/lib/courses";
+import { useBoards } from "@/lib/boards";
+import { DEFAULT_BOARD, boardPath, topicKey, topicKeyOf } from "@/lib/boardTopics";
+import { SUBJECT_NAMES, boardName } from "@/lib/courses";
 import { subtopicsFor, useQuestionBank } from "@/lib/questionBank";
 import { SUBJECT_STYLE } from "@/lib/subjectStyle";
-import type { Subject } from "@/types/questions";
+import type { Subject, TopicDefinition } from "@/types/questions";
 
 interface TopicPageProps {
   subject: Subject;
   slug: string;
+  board?: string;
 }
 
-export function TopicPage({ subject, slug }: TopicPageProps) {
-  const topic = findTopic(subject, slug);
-  if (!topic) notFound();
-  const bank = useQuestionBank();
+/** One topic on one exam board. Without a board it is AQA. */
+export function TopicPage({ subject, slug, board = DEFAULT_BOARD }: TopicPageProps) {
+  const { boards, topics, ready } = useBoards();
+  const key = topicKey(board, subject, slug);
+  const topic = topics.find((item) => item.key === key);
+  if (!topic) {
+    if (ready) notFound();
+    return <main className="min-h-screen bg-cream p-10 font-display text-ink">Loading…</main>;
+  }
+  return <TopicView topic={topic} boardLabel={boards.length > 1 ? boardName(board, boards) : ""} />;
+}
+
+function TopicView({ topic, boardLabel }: { topic: TopicDefinition; boardLabel: string }) {
+  const { subject, boardId } = topic;
+  const bank = useQuestionBank({ board: boardId });
   const completed = useCompleted();
   const questions = useMemo(
-    () => (bank.questions ?? []).filter((question) => question.subject === subject && question.topicSlug === slug),
-    [bank.questions, subject, slug],
+    () => (bank.questions ?? []).filter((question) => topicKeyOf(question) === topic.key),
+    [bank.questions, topic.key],
   );
   const subtopics = useMemo(() => subtopicsFor(questions), [questions]);
   const done = questions.filter((question) => completed.has(question.id)).length;
   const progress = pct(done, questions.length);
   const style = SUBJECT_STYLE[subject];
-  const query = `subject=${subject}&topic=${topic.id}`;
+  const query = `board=${boardId}&subject=${subject}&topic=${topic.id}`;
 
   return (
     <main className="min-h-screen bg-cream text-ink">
@@ -43,7 +56,7 @@ export function TopicPage({ subject, slug }: TopicPageProps) {
           <ol className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-soft">
             <li><Link href="/courses" className="hover:text-orange-dark">Courses</Link></li>
             <li aria-hidden="true" className="text-ink-soft">/</li>
-            <li><Link href={`/${subject}`} className="hover:text-orange-dark">{SUBJECT_NAMES[subject]}</Link></li>
+            <li><Link href={boardPath(boardId, `/${subject}`)} className="hover:text-orange-dark">{SUBJECT_NAMES[subject]}</Link></li>
             <li aria-hidden="true" className="text-ink-soft">/</li>
             <li aria-current="page" className="text-ink">{topic.title}</li>
           </ol>
@@ -62,7 +75,7 @@ export function TopicPage({ subject, slug }: TopicPageProps) {
             </div>
           }
         >
-          <p className={`text-sm font-bold uppercase tracking-widest ${style.text}`}>{SUBJECT_NAMES[subject]} · {topic.topicNumber}</p>
+          <p className={`text-sm font-bold uppercase tracking-widest ${style.text}`}>{boardLabel && `${boardLabel} · `}{SUBJECT_NAMES[subject]} · {topic.topicNumber}</p>
           <h1 className="mt-1 font-display text-3xl font-bold leading-tight sm:text-5xl">{topic.title}</h1>
           <p className="mt-4 max-w-xl text-base text-ink-soft">{topic.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">

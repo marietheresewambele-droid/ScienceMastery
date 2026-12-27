@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AvatarButton from "@/components/avatar/AvatarButton";
 import CourseSelector from "@/components/courses/CourseSelector";
-import { topicRegistry } from "@/data/topics/registry";
-import { readProgress } from "@/lib/progress";
+import { useBoards } from "@/lib/boards";
+import { boardPath, topicKeyOf } from "@/lib/boardTopics";
+import { readAllProgress } from "@/lib/progress";
 import Achievements from "@/components/revision/Achievements";
 import { LineIcon } from "@/components/revision/AchievementBadge";
 import ExamCalendar from "@/components/revision/ExamCalendar";
@@ -14,8 +15,8 @@ import StreakCard from "@/components/revision/StreakCard";
 import { Bar, Ring, pct } from "@/components/shared/Progress";
 import SiteHeader from "@/components/shared/SiteHeader";
 import { useActivity } from "@/lib/activity";
-import { SUBJECT_NAMES, addCourse, courseLabel, removeCourse, useCourses, type Course } from "@/lib/courses";
-import { subtopicsFor, useQuestionBank } from "@/lib/questionBank";
+import { SUBJECT_NAMES, addCourse, boardName, courseLabel, removeCourse, useCourses, type Course } from "@/lib/courses";
+import { subtopicsFor, useQuestionBank, visibleForCourse } from "@/lib/questionBank";
 import { SUBJECT_STYLE } from "@/lib/subjectStyle";
 import type { Subject } from "@/types/questions";
 
@@ -36,6 +37,7 @@ export default function Dashboard() {
   const [draft, setDraft] = useState<Omit<Course, "id"> | null>(null);
   const bank = useQuestionBank();
   const { courses, ready: coursesReady } = useCourses();
+  const { boards, topics: allTopics } = useBoards();
   const activity = useActivity();
 
   useEffect(() => setReady(true), []);
@@ -60,14 +62,13 @@ export default function Dashboard() {
     if (!ready || !bank.questions) return null;
     const now = Date.now();
     const bankQuestions = bank.questions;
-    const topics = topicRegistry.map((topic) => {
-      const p = readProgress(topic);
-      const questions = bankQuestions.filter((q) => q.subject === topic.subject && q.topicSlug === topic.id);
+    const p = readAllProgress();
+    const topics = allTopics.map((topic) => {
+      const questions = bankQuestions.filter((q) => topicKeyOf(q) === topic.key);
       const valid = new Set(questions.map((q) => q.id));
       const secureOf = (ids: Set<string>) =>
         questions.filter((q) => ids.has(q.id) && (p.reviews[q.id]?.intervalDays ?? 0) >= SECURE_INTERVAL_DAYS).length;
       const completed = [...p.completed].filter((id) => valid.has(id)).length;
-      const bookmarks = [...p.bookmarks].filter((id) => valid.has(id)).length;
       const due = Object.entries(p.reviews).filter(([id, r]) => valid.has(id) && new Date(r.dueAt).getTime() <= now).length;
       const secure = secureOf(valid);
       const subtopics = subtopicsFor(questions).map((subtopic) => {
@@ -78,7 +79,6 @@ export default function Dashboard() {
       return {
         topic,
         completed,
-        bookmarks,
         secure,
         masteryPercent: pct(secure, questions.length),
         due,
@@ -89,26 +89,32 @@ export default function Dashboard() {
     });
     const subjects = ALL_SUBJECTS.map((subject) => {
       const rows = topics.filter((x) => x.topic.subject === subject);
-      const total = rows.reduce((n, x) => n + x.total, 0);
-      const secure = rows.reduce((n, x) => n + x.secure, 0);
-      const completed = rows.reduce((n, x) => n + x.completed, 0);
-      return { subject, rows, total, completed, mastery: pct(secure, total), percent: pct(completed, total) };
+      // A question shared by two of the student's boards is one question here.
+      const ids = [...new Set(bankQuestions.filter((q) => q.subject === subject).map((q) => q.id))];
+      const total = ids.length;
+      const completed = ids.filter((id) => p.completed.has(id)).length;
+      const secure = ids.filter((id) => (p.reviews[id]?.intervalDays ?? 0) >= SECURE_INTERVAL_DAYS).length;
+      const due = ids.filter((id) => p.reviews[id] && new Date(p.reviews[id].dueAt).getTime() <= now).length;
+      return { subject, rows, total, completed, due, secure, mastery: pct(secure, total), percent: pct(completed, total) };
     });
     return {
       topics,
       subjects,
-      completed: topics.reduce((n, x) => n + x.completed, 0),
-      total: topics.reduce((n, x) => n + x.total, 0),
-      bookmarks: topics.reduce((n, x) => n + x.bookmarks, 0),
+      bookmarks: new Set(bankQuestions.filter((q) => p.bookmarks.has(q.id)).map((q) => q.id)).size,
+      courseProgress: Object.fromEntries(courses.map((course) => {
+        const questions = bankQuestions.filter((q) => q.boardId === course.board && q.subject === course.subject && visibleForCourse(q, course.pathway, course.tier));
+        const completed = questions.filter((q) => p.completed.has(q.id)).length;
+        return [course.id, { total: questions.length, completed, percent: pct(completed, questions.length) }];
+      })),
     };
-  }, [ready, dataVersion, bank.questions]);
+  }, [ready, dataVersion, bank.questions, allTopics, courses]);
 
   const view = useMemo(() => {
     if (!data) return null;
     const subjects = data.subjects.filter((s) => courseSubjects.includes(s.subject as Subject));
     const topics = data.topics.filter((t) => courseSubjects.includes(t.topic.subject) && t.total > 0);
     const total = subjects.reduce((n, s) => n + s.total, 0);
-    const secure = topics.reduce((n, t) => n + t.secure, 0);
+    const secure = subjects.reduce((n, s) => n + s.secure, 0);
     // Recommended: the three topics with the most due questions, weakest mastery breaking ties.
     const recommended = [...topics]
       .sort((a, b) => b.due - a.due || a.masteryPercent - b.masteryPercent || a.percent - b.percent)
@@ -119,8 +125,8 @@ export default function Dashboard() {
   if (bank.error) return <main className="p-10 font-display">Your learning could not be loaded ({bank.error}). Please refresh to try again.</main>;
   if (!data || !view) return <main className="p-10 font-display">Loading your learning…</main>;
 
-  const subjectRow = (subject: Subject) => data.subjects.find((s) => s.subject === subject);
-  const dueToday = view.topics.reduce((n, t) => n + t.due, 0);
+  const severalBoards = new Set(view.topics.map((t) => t.topic.boardId)).size > 1;
+  const dueToday = view.subjects.reduce((n, s) => n + s.due, 0);
   const answered = view.subjects.reduce((n, s) => n + s.completed, 0);
   const totalQuestions = view.subjects.reduce((n, s) => n + s.total, 0);
   const overall = pct(answered, totalQuestions);
@@ -188,7 +194,7 @@ export default function Dashboard() {
               {view.recommended.map((t) => {
                 const style = SUBJECT_STYLE[t.topic.subject];
                 return (
-                  <li key={t.topic.id}>
+                  <li key={t.topic.key}>
                     <Link href={t.topic.route} className="group flex items-center gap-4 rounded-xl border-2 border-ink bg-card p-3 shadow-[3px_3px_0_0_var(--color-ink)] transition hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]">
                       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink ${style.soft} ${style.text}`}>
                         <LineIcon id={style.icon} className="h-6 w-6" />
@@ -196,7 +202,7 @@ export default function Dashboard() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display font-semibold">{t.topic.title}</span>
                         <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-ink-soft">
-                          <span className="capitalize">{t.topic.subject}</span>
+                          <span className="capitalize">{severalBoards && `${boardName(t.topic.boardId, boards)} `}{t.topic.subject}</span>
                           <span aria-hidden="true">·</span>
                           <span>{t.percent}% done</span>
                         </span>
@@ -247,7 +253,7 @@ export default function Dashboard() {
 
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
-              const row = subjectRow(course.subject);
+              const row = data.courseProgress[course.id];
               const style = SUBJECT_STYLE[course.subject];
               return (
                 <article key={course.id} className="sm-panel overflow-hidden">
@@ -256,16 +262,16 @@ export default function Dashboard() {
                       <LineIcon id={style.icon} className="h-5 w-5" />
                       <span className="text-ink">{SUBJECT_NAMES[course.subject]}</span>
                     </span>
-                    <button type="button" onClick={() => removeCourse(course.id)} aria-label={`Remove ${SUBJECT_NAMES[course.subject]} ${courseLabel(course)}`} className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-ink-soft hover:bg-card hover:text-orange-dark">✕</button>
+                    <button type="button" onClick={() => removeCourse(course.id)} aria-label={`Remove ${SUBJECT_NAMES[course.subject]} ${courseLabel(course, boards)}`} className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-ink-soft hover:bg-card hover:text-orange-dark">✕</button>
                   </div>
                   <div className="flex items-center gap-5 p-5">
                     <Ring value={row?.percent ?? 0} colour={style.fill}>
                       <span className="font-display text-lg font-bold">{row?.percent ?? 0}%</span>
                     </Ring>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">{courseLabel(course)}</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">{courseLabel(course, boards)}</p>
                       <p className="mt-1 text-sm font-semibold">{row?.completed ?? 0} of {row?.total ?? 0} questions</p>
-                      <Link href={`/${course.subject}`} className="sm-btn mt-3 bg-ink px-4 py-2 text-sm text-cream">Open topics</Link>
+                      <Link href={boardPath(course.board, `/${course.subject}`)} className="sm-btn mt-3 bg-ink px-4 py-2 text-sm text-cream">Open topics</Link>
                     </div>
                   </div>
                 </article>
@@ -296,10 +302,10 @@ export default function Dashboard() {
                   </summary>
                   <div className="space-y-2 border-t-2 border-ink p-3">
                     {s.rows.filter((t) => t.total > 0).map((t) => (
-                      <details key={t.topic.id} className="rounded-lg border-2 border-ink/20 bg-cream-soft/60 p-2.5">
+                      <details key={t.topic.key} className="rounded-lg border-2 border-ink/20 bg-cream-soft/60 p-2.5">
                         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                           <div className="flex justify-between gap-2 text-sm font-bold">
-                            <span>{t.topic.title}</span>
+                            <span>{t.topic.title}{severalBoards && <span className="text-ink-soft"> ({boardName(t.topic.boardId, boards)})</span>}</span>
                             <span className="shrink-0 text-ink-soft">{t.percent}%</span>
                           </div>
                           <div className="mt-1.5"><Bar value={t.percent} tone={style.bar} thin /></div>

@@ -2,8 +2,7 @@
 
 /* Progress lives in localStorage, so it is only read after mount. */
 import { useEffect, useState } from "react";
-import { topicRegistry } from "@/data/topics/registry";
-import { readProgress } from "@/lib/progress";
+import { readAllProgress } from "@/lib/progress";
 
 const EVENTS = ["brainsoma:learning-updated", "focus", "pageshow"];
 
@@ -11,7 +10,7 @@ const EVENTS = ["brainsoma:learning-updated", "focus", "pageshow"];
 export function useCompleted(): Set<string> {
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   useEffect(() => {
-    const refresh = () => setCompleted(new Set(topicRegistry.flatMap((topic) => [...readProgress(topic).completed])));
+    const refresh = () => setCompleted(readAllProgress().completed);
     refresh();
     EVENTS.forEach((name) => window.addEventListener(name, refresh));
     return () => EVENTS.forEach((name) => window.removeEventListener(name, refresh));

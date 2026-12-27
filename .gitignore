@@ -51,7 +51,7 @@ ehthumbs.db
 Thumbs.db
 
 # Coverage reports
-coverage/
+/coverage/
 htmlcov/
 .coverage
 

@@ -1,20 +1,30 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminApiAuth";
 import { hasBlockingIssues } from "@/lib/brainsomaWorkbook";
+import { missingTopicIds } from "@/lib/questionBankAdmin";
+import { parseQuestionId } from "@/lib/questionId";
+import { adminFailure } from "@/lib/boardAdmin";
 import { previewImages, readWorkbookUpload, withImageUrls } from "@/lib/workbookUpload";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WorkbookQuestionRow } from "@/lib/brainsomaWorkbook";
 
-const CHUNK = 500;
-const FIELDS = "id,question,model_answer,marks,assessment_objective,qualification,tier,grade,question_type,specification_reference,subtopic_id";
+const CHUNK = 200;
+const FIELDS = "id,board_id,question,model_answer,marks,assessment_objective,qualification,tier,grade,question_type";
 
 /** Compares the workbook with what is saved, so the admin sees new / updated / unchanged questions before importing. */
 async function diffAgainstCatalog(admin: SupabaseClient, rows: WorkbookQuestionRow[]) {
+  const { data: boards, error: boardsError } = await admin.from("exam_boards").select("id,code");
+  if (boardsError) throw boardsError;
+  const boardIds = new Map((boards ?? []).map((board) => [board.code ?? "", board.id as string]));
   const saved = new Map<string, Record<string, unknown>>();
   for (let start = 0; start < rows.length; start += CHUNK) {
-    const { data, error } = await admin.from("question_catalog").select(FIELDS).in("id", rows.slice(start, start + CHUNK).map((row) => row.questionId));
+    const { data, error } = await admin.from("board_question_bank").select(FIELDS).in("id", rows.slice(start, start + CHUNK).map((row) => row.questionId));
     if (error) throw error;
-    for (const row of data ?? []) saved.set(row.id as string, row);
+    for (const row of data ?? []) {
+      // Coverage and tier are compared with the board the ID belongs to.
+      const own = boardIds.get(parseQuestionId(row.id)?.boardCode ?? "") === row.board_id;
+      if (own || !saved.has(row.id)) saved.set(row.id, row);
+    }
   }
   const created: { id: string; question: string }[] = [];
   const updated: { id: string; question: string; changes: string[] }[] = [];
@@ -47,6 +57,9 @@ export async function POST(request: Request) {
     if ("error" in upload) return upload.error;
     const { issues, topics, images } = upload.result;
     const rows = withImageUrls(auth.admin, upload.result.rows);
+    for (const topicId of await missingTopicIds(auth.admin, rows)) {
+      issues.push({ severity: "error", message: `There is no topic ${topicId}. Add the exam board and its topics first, on the Exam boards page.` });
+    }
     const preview = rows.slice(0, 20);
 
     const diff = await diffAgainstCatalog(auth.admin, rows);
@@ -66,7 +79,6 @@ export async function POST(request: Request) {
       previewImages: previewImages(auth.admin, preview, images),
     });
   } catch (error) {
-    console.error("Question workbook parse failed:", error);
-    return NextResponse.json({ error: "The workbook could not be read. Confirm it is a valid .xlsx file." }, { status: 500 });
+    return adminFailure(error, "The workbook could not be read. Confirm it is a valid .xlsx file.");
   }
 }

@@ -1,7 +1,8 @@
 import type { Subject, TopicDefinition } from "@/types/questions";
 
 /**
- * Static site metadata for every AQA topic. Questions and subtopics are NOT defined here:
+ * Static site metadata for every AQA topic. Other exam boards' topics come from public.topics (see
+ * src/lib/boards.ts). Questions and subtopics are NOT defined here:
  * they come from the Supabase question bank (subjects -> topics -> subtopics -> questions).
  * `number` is the workbook "Unit" (T1 -> 1) and must match public.topics in
  * supabase/migrations/20261007120000_question_hierarchy.sql.
@@ -50,6 +51,8 @@ const TOPICS: Record<Subject, TopicSeed[]> = {
 
 export const topicRegistry: TopicDefinition[] = SUBJECTS.flatMap(({ id: subject, code }) =>
   TOPICS[subject].map(([number, slug, title, description]) => ({
+    key: `${subject}:${slug}`,
+    boardId: "aqa",
     id: slug,
     topicId: `${code}-T${String(number).padStart(2, "0")}`,
     subject,
@@ -60,7 +63,6 @@ export const topicRegistry: TopicDefinition[] = SUBJECTS.flatMap(({ id: subject,
     // "v2" namespaces started with the subject/topic/subtopic question bank; earlier local
     // progress referenced the previous question IDs and was reset on purpose.
     storageNamespace: `brainsoma_v2_${subject}_${slug.replace(/-/g, "_")}`,
-    examBoard: "AQA",
     topicNumber: `Topic ${number}`,
   })),
 );
@@ -70,5 +72,3 @@ export type RegisteredTopic = TopicDefinition;
 export function findTopic(subject: string, slug: string): TopicDefinition | undefined {
   return topicRegistry.find((topic) => topic.subject === subject && topic.id === slug);
 }
-
-export const questionKey = (subject: string, topic: string, id: string) => `${subject}:${topic}:${id}`;

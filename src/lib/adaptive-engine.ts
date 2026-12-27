@@ -1,3 +1,4 @@
+import { QUESTION_ID } from "@/lib/questionId";
 import type { MasteryQuestion, ReviewRating } from "@/types/questions";
 
 export type AdaptiveOutcome = "incorrect" | "supported_correct" | "independent_correct";
@@ -9,11 +10,9 @@ export type AdaptiveEvidence = {
   answerRevealed: boolean;
 };
 
-const CANONICAL_ID = /^(BIO|CHEM|PHYS)-T\d{2}-Q\d{3,}$/;
-
 /** Question bank IDs are already globally unique; other evidence (Challenge Me) is namespaced by topic. */
 export const catalogQuestionId = (question: Pick<MasteryQuestion, "subject" | "topicSlug" | "id">) =>
-  CANONICAL_ID.test(question.id)
+  QUESTION_ID.test(question.id)
     ? question.id
     : `${question.subject === "biology" ? "BIO" : question.subject === "chemistry" ? "CHE" : "PHY"}-${question.topicSlug}-${question.id}`;
 
