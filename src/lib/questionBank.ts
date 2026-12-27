@@ -40,10 +40,15 @@ const TIERS: Record<WorkbookTier, NonNullable<MasteryQuestion["tier"]>> = {
   "Higher only": "Higher",
 };
 
+/** "Physics Equations Sheet" is AQA's name for its sheet, so the sentence is left out when another board reuses the question. */
+export const questionForBoard = (question: string, boardId: string) =>
+  boardId === DEFAULT_BOARD ? question : question.replace(/^Use the Physics Equations Sheet\.[ \t]*\n?/gm, "");
+
 function toQuestion(row: QuestionBankRow): MasteryQuestion {
+  const boardId = row.board_id ?? DEFAULT_BOARD;
   return {
     id: row.id,
-    boardId: row.board_id ?? DEFAULT_BOARD,
+    boardId,
     legacyId: row.legacy_id || undefined,
     subject: row.subject,
     topicSlug: row.topic_slug,
@@ -52,7 +57,7 @@ function toQuestion(row: QuestionBankRow): MasteryQuestion {
     subtopic: row.subtopic,
     subtopicOrder: row.subtopic_order,
     sortOrder: row.sort_order,
-    question: row.question,
+    question: questionForBoard(row.question, boardId),
     questionType: row.question_type || undefined,
     commandWord: row.question_type || undefined,
     marks: row.marks,

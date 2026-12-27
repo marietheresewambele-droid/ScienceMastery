@@ -148,7 +148,7 @@ export default function UploadQuestionsPage() {
       setPublishMessage(
         `Saved ${summary.questions} question(s): ${summary.created} new, ${summary.updated} updated, across ${summary.subtopics} subtopic(s)${summary.images ? `, with ${summary.images} picture(s)` : ""}. ` +
           (summary.created
-            ? summary.activeNew ? "New questions are live for students now." : "New questions are inactive until you publish them on the Questions page."
+            ? summary.activeNew ? "New questions are published. Students on another exam board see them once its course is shown on the Exam boards page." : "New questions are inactive until you publish them on the Questions page."
             : "Existing questions kept their published/unpublished state."),
       );
       setResult(null);
@@ -324,8 +324,8 @@ export default function UploadQuestionsPage() {
             <label className="mt-6 flex items-start gap-3 text-sm font-semibold">
               <input type="checkbox" checked={activateNew} onChange={(event) => setActivateNew(event.target.checked)} className="mt-1 h-4 w-4" />
               <span>
-                Make new questions live for students immediately
-                <span className="block font-normal text-ink-soft">Questions that already exist keep their current published/unpublished state either way.</span>
+                Publish new questions immediately
+                <span className="block font-normal text-ink-soft">Students see them straight away, unless their exam board is still hidden. Existing questions keep their current state either way.</span>
               </span>
             </label>
 

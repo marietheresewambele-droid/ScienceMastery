@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { boardPath, listNames, topicKey } from "@/lib/boardTopics";
 import { buildBoardWorkbook, parseBoardWorkbook, type BoardTopicRow } from "@/lib/boardWorkbook";
 import { progressNamespace, savedNamespaces } from "@/lib/progressStore";
-import { filterForCourses } from "@/lib/questionBank";
+import { filterForCourses, questionForBoard } from "@/lib/questionBank";
 import { parseQuestionId } from "@/lib/questionId";
 import { classifyKey } from "@/lib/syncMerge";
 import type { MasteryQuestion } from "@/types/questions";
@@ -56,4 +56,10 @@ test("a board workbook can be written, read back and checked", () => {
   const bad = parseBoardWorkbook(buildBoardWorkbook([], [placement, { ...placement, tier: "Hard" }]));
   assert.equal(bad.placements.length, 1);
   assert.match(bad.errors[0], /row 3: PHYS-T08-Q001 is listed twice.*Tier must be|row 3: .*Tier must be/);
+});
+
+test("another board's reused questions don't mention AQA's equations sheet", () => {
+  const question = "A car stops.\nUse the Physics Equations Sheet.\nCalculate the force.";
+  assert.equal(questionForBoard(question, "aqa"), question);
+  assert.equal(questionForBoard(question, "edexcel"), "A car stops.\nCalculate the force.");
 });
